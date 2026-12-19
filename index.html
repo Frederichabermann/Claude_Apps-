@@ -131,6 +131,9 @@
   .seg button{height:32px;min-width:34px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--text-dim);font-size:12.5px;font-weight:600;cursor:pointer;display:grid;place-items:center;}
   .seg button:hover{color:var(--text);background:var(--surface-2);}
   .seg button svg{width:16px;height:16px;}
+  .seg-label{padding:0 6px;min-width:44px;text-align:center;font-size:13px;font-weight:700;}
+  .week-nav{display:flex;align-items:center;gap:8px;}
+  .week-nav .chip{height:38px;background:var(--text);color:var(--bg);border-color:transparent;animation:panelIn .25s var(--ease);}
 
   .chip{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text-dim);font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s;}
   .chip.active{background:var(--text);color:var(--bg);border-color:transparent;}
@@ -565,10 +568,13 @@
       <div>
         <h2 id="spotlightTitle">Diese Woche</h2>
       </div>
-      <div class="seg">
-        <button id="weekPrev" aria-label="‹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <button id="weekToday" data-i18n="heute">Heute</button>
-        <button id="weekNext" aria-label="›"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="week-nav">
+        <button class="chip" id="weekToday" data-i18n="heute" hidden>Heute</button>
+        <div class="seg">
+          <button id="weekPrev" aria-label="‹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <span class="seg-label num" id="weekLabel"></span>
+          <button id="weekNext" aria-label="›"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
       </div>
     </div>
     <div class="card spotlight" id="spotlight"></div>
@@ -1765,7 +1771,7 @@ function renderCategory(cat, currentIdx, rowFn){
         <div class="week-num">W${wk.w}</div>
         <div class="week-meta">
           <div class="week-range">${fmtDM(wk.mo)} – ${fmtDM(wk.so)}${wk.so.slice(2,4)}</div>
-          <div class="week-tags">${isCur?`<span class="now-tag">${t('aktuell')}</span>`:''}${cat==='lauf'?`<span class="phase-tag">${phaseLabel(wk.phase)}</span>`:''}</div>
+          <div class="week-tags">${isCur?`<span class="now-tag">${t('aktuell')}</span>`:''}</div>
         </div>
         ${sorted.length?`<div class="week-progress"><span>${done}/${sorted.length}</span><div class="mini-bar"><div style="width:${pct}%"></div></div></div>`:''}
         <button class="u-add" data-cat="${cat}" data-week="${wk.w}" aria-label="${t('addEinheit')}">${ICON.plus}<span>${t('einheitShort')}</span></button>
@@ -1845,7 +1851,7 @@ function renderHero(currentIdx){
     return `<span class="hero-chip ${c.done>=c.total?'done':''}" data-cat="${cat}" title="${t('tab'+capCat(cat))}">${CATEGORY_ICON_SVG[cat]}${c.done}/${c.total}${extra}</span>`;
   }).join('');
   const pct = total ? Math.round(done/total*100) : 0;
-  document.getElementById('heroEyebrow').textContent = `${t('weekOf',{w:wk.w,n:weeks.length})} · ${phaseLabel(wk.phase)}`;
+  document.getElementById('heroEyebrow').textContent = t('weekOf',{w:wk.w,n:weeks.length});
   document.getElementById('heroTitle').textContent = `${fmtDM(wk.mo)} – ${fmtDM(wk.so)}`;
   const today = todayISO();
   document.getElementById('heroToday').textContent = `${t('heute')}: ${weekdayAbbr(today)}, ${fmt(today)}`;
@@ -1914,14 +1920,16 @@ function getSpotWeekIndex(currentIdx){
 function renderSpotlight(currentIdx){
   const idx = getSpotWeekIndex(currentIdx);
   const wk = weeks[idx];
-  const titleText = idx===currentIdx ? `${t('dieseWoche')} · W${wk.w}` : `${t('woche')} ${wk.w}`;
+  const titleText = idx===currentIdx ? t('dieseWoche') : `${t('woche')} ${wk.w}`;
   document.getElementById('spotlightTitle').textContent = titleText;
+  document.getElementById('weekLabel').textContent = `W${wk.w}`;
+  document.getElementById('weekToday').hidden = idx===currentIdx;
   const items = [];
   ALL_CATS.forEach(cat=>{ (state.units[cat][wk.w]||[]).forEach(u=>items.push({cat,u})); });
   items.sort((a,b)=>(a.u.date||'').localeCompare(b.u.date||''));
   const km = laufKmForWeek(wk.w);
   document.getElementById('spotlight').innerHTML =
-    `<div class="spotlight-meta"><span class="num">${fmt(wk.mo)} – ${fmt(wk.so)}</span><span class="phase-tag">${phaseLabel(wk.phase)}</span>${km.plan||km.act?`<span>· ${fmtKm(km.act)} / ${fmtKm(km.plan)} km</span>`:''}</div>
+    `<div class="spotlight-meta"><span class="num">${fmt(wk.mo)} – ${fmt(wk.so)}</span>${km.plan||km.act?`<span>· ${fmtKm(km.act)} / ${fmtKm(km.plan)} km</span>`:''}</div>
      <div class="unit-list">` +
     (items.length ? items.map(it=>unitRowFor(it.cat, wk, it.u, {showCat:true})).join('') : `<div class="empty-hint">${t('keineEinheiten')}</div>`) +
     `</div>
@@ -2934,6 +2942,7 @@ function setCropZoom(z){ cropEdit.zoom = Math.max(1, Math.min(3, z)); }
     if(pts.size === 1){ const p=[...pts.values()][0]; last = {x:p.x, y:p.y}; }
     if(!pts.size) frame.classList.remove('dragging');
   };
+  frame.addEventListener('touchmove', e=>{ if(cropEdit) e.preventDefault(); }, {passive:false});
   frame.addEventListener('pointerup', end);
   frame.addEventListener('pointercancel', end);
   frame.addEventListener('wheel', e=>{
