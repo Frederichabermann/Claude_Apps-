@@ -497,6 +497,11 @@
   .tpl-chips::-webkit-scrollbar{display:none;}
   .tpl-chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .1s,background .15s;}
   .tpl-chip:active{transform:scale(.95);background:color-mix(in srgb,var(--c) 20%,transparent);}
+  .tpl-chip.active{border-style:solid;border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);}
+  .bulk-tpl{margin-top:8px;flex-wrap:wrap;overflow:visible;}
+  .bulk-tpl .tpl-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+  .bulk-day-fields,.bulk-day-block{min-width:0;max-width:100%;}
+  .tpl-chips{min-width:0;max-width:100%;}
   .tpl-chip small{color:var(--c);font-weight:700;margin-left:4px;}
   .tpl-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
   .tpl-item{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);font-size:12.5px;font-weight:600;}
@@ -2606,7 +2611,28 @@ function bulkDayBlockHtml(cat, mode, day, saved){
     fields = bulkFieldHtml(t('gaenge'),'number',`bulk-gaenge-${day}`,{min:'0',step:'1',placeholder:'0',value:esc((saved.gaenge!==undefined && saved.gaenge!=='') ? saved.gaenge : '0')});
     if(mode==='update') fields += bulkFieldHtml(t('notiz'),'text',`bulk-notiz-${day}`,{placeholder:t('phOptional'),value:esc(saved.notiz)});
   }
-  return `<div class="bulk-day-block" data-day="${day}"><div class="bulk-day-label">${WEEKDAY_LABELS[currentLang][day]}</div><div class="bulk-day-row">${fields}</div></div>`;
+  return `<div class="bulk-day-block" data-day="${day}"><div class="bulk-day-label">${WEEKDAY_LABELS[currentLang][day]}</div><div class="bulk-day-row">${fields}</div>${bulkTemplateChipsHtml(cat, day, saved)}</div>`;
+}
+function bulkTemplateChipsHtml(cat, day, saved){
+  if(!TEMPLATE_CATS.includes(cat)) return '';
+  const tpls = getTemplates(cat);
+  if(!tpls.length) return '';
+  const cur = cat==='lauf' ? saved.notiz : saved.fokus;
+  return `<div class="tpl-chips bulk-tpl">${tpls.map(tp=>`<button type="button" class="tpl-chip bulk-tpl-chip${cur && cur===tp.note?' active':''}" data-tpl="${tp.id}" data-day="${day}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
+}
+function applyBulkTemplate(chip){
+  const formEl = chip.closest('.bulk-form');
+  const cat = formEl.dataset.cat, day = chip.dataset.day;
+  const tp = getTemplates(cat).find(x=>x.id===chip.dataset.tpl);
+  if(!tp) return;
+  const textEl = formEl.querySelector(cat==='lauf' ? `.bulk-notiz-${day}` : `.bulk-fokus-${day}`);
+  if(textEl) textEl.value = tp.note;
+  if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!==''){
+    const kmEl = formEl.querySelector(`.bulk-zielkm-${day}`);
+    if(kmEl) kmEl.value = tp.planKm;
+  }
+  chip.parentElement.querySelectorAll('.bulk-tpl-chip').forEach(c=>c.classList.toggle('active', c===chip));
+  haptic(6);
 }
 function bulkDayFieldsHtml(cat, mode, days, savedByDay){
   if(!days.length) return `<div class="bulk-day-hint">${t('dayHint')}</div>`;
@@ -2806,31 +2832,20 @@ function setGaenge(cat, week, id, val){
 
 // ---------------- Tabs, scrolling, jump button ----------------
 let activeTab = 'uebersicht';
-const tabScroll = {};
-const visitedTabs = new Set(['uebersicht']);
 function jumpToCurrent(cat, smooth){
   const wk = weeks[getCurrentWeekIndex()];
   const target = document.getElementById('weekcard-'+cat+'-'+wk.w);
   if(target) target.scrollIntoView({behavior: smooth ? 'smooth' : 'auto', block:'start'});
 }
 function switchTab(name){
-  if(name === activeTab){
-    if(ALL_CATS.includes(name)) jumpToCurrent(name, true);
-    else window.scrollTo({top:0, behavior:'smooth'});
-    return;
-  }
-  tabScroll[activeTab] = window.scrollY;
+  if(name === activeTab){ window.scrollTo({top:0, behavior:'smooth'}); return; }
   activeTab = name;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
   autosizeNoteFields();
   if(name==='uebersicht'){ chartsAnimateNext = true; renderYearCharts(); renderStats(); renderHero(getCurrentWeekIndex()); }
-  if(visitedTabs.has(name)){
-    window.scrollTo(0, tabScroll[name] || 0);
-  } else {
-    visitedTabs.add(name);
-    if(ALL_CATS.includes(name)) jumpToCurrent(name, false); else window.scrollTo(0,0);
-  }
+  // every tab opens at the top (tools first); the floating button jumps to the current week
+  window.scrollTo(0, 0);
   updateJumpFab();
 }
 function updateJumpFab(){
@@ -2946,6 +2961,8 @@ document.getElementById('app').addEventListener('click', e=>{
     if(u && u.done){ flashUnit(row.dataset.id); haptic(12); }
     return;
   }
+  const bulkChip = e.target.closest('.bulk-tpl-chip');
+  if(bulkChip){ applyBulkTemplate(bulkChip); return; }
   const tplChip = e.target.closest('.tpl-chip');
   if(tplChip){
     const row = tplChip.closest('.unit-row');
