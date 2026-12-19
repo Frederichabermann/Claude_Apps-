@@ -451,6 +451,29 @@
   .setting-row:last-child{border-bottom:0;}
   .setting-row .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .sync-fields{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0;}
+  #syncIndicator.pending .sync-dot{display:block;background:var(--sauna);}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line);}
+  .toggle-row b{display:block;font-size:14px;font-weight:600;}
+  .toggle-row small{display:block;font-size:12px;color:var(--text-dim);line-height:1.45;margin-top:2px;}
+  .switch{position:relative;width:48px;height:28px;flex:none;}
+  .switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1;}
+  .switch span{position:absolute;inset:0;border-radius:999px;background:var(--surface-3);transition:background .2s;}
+  .switch span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s var(--ease);}
+  .switch input:checked + span{background:var(--done);}
+  .switch input:checked + span::after{transform:translateX(20px);}
+  .tpl-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:-2px 0 0;padding-bottom:2px;}
+  .tpl-chips::-webkit-scrollbar{display:none;}
+  .tpl-chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .1s,background .15s;}
+  .tpl-chip:active{transform:scale(.95);background:color-mix(in srgb,var(--c) 20%,transparent);}
+  .tpl-chip small{color:var(--c);font-weight:700;margin-left:4px;}
+  .tpl-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+  .tpl-item{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);font-size:12.5px;font-weight:600;}
+  .tpl-item small{color:var(--c);font-weight:700;}
+  .tpl-del{width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--text-faint);cursor:pointer;font-size:13px;}
+  .tpl-del:hover{color:var(--under);background:color-mix(in srgb,var(--under) 12%,transparent);}
+  .tpl-add{display:flex;gap:8px;flex-wrap:wrap;}
+  .tpl-add .inp{flex:1 1 180px;}
+  .tpl-add .tpl-new-km{flex:0 0 84px;}
   .footer-note{font-size:12px;color:var(--text-faint);line-height:1.6;margin:0 4px;}
 
   @media (min-width:700px){
@@ -649,6 +672,12 @@
       <summary><svg class="tools-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span data-i18n="tools">Werkzeuge &amp; Infos</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tools-body">
         <div class="legend" data-i18n-html="laufLegendBody"></div>
+        <div class="sub-box tpl-box" data-cat="lauf">
+          <div class="upload-title" data-i18n="templates">Vorlagen</div>
+          <div class="upload-desc" style="margin-top:0" data-i18n="tplDesc"></div>
+          <div class="tpl-list" id="tplList-lauf"></div>
+          <div class="tpl-add"><input class="inp tpl-new-note" type="text" data-i18n-placeholder="tplNewPh" placeholder="Neue Vorlage"><input class="inp tpl-new-km" type="number" step="0.1" placeholder="km"><button class="btn btn-sm tpl-add-btn" data-cat="lauf" data-i18n="tplAdd">+ Hinzufügen</button></div>
+        </div>
         <div class="sub-box">
           <div class="upload-title" data-i18n="uploadTitle">Excel-Upload</div>
           <details class="mini">
@@ -681,6 +710,12 @@
       <summary><svg class="tools-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span data-i18n="tools">Werkzeuge &amp; Infos</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tools-body">
         <div class="legend" data-i18n="legendKraft"></div>
+        <div class="sub-box tpl-box" data-cat="kraft">
+          <div class="upload-title" data-i18n="templates">Vorlagen</div>
+          <div class="upload-desc" style="margin-top:0" data-i18n="tplDesc"></div>
+          <div class="tpl-list" id="tplList-kraft"></div>
+          <div class="tpl-add"><input class="inp tpl-new-note" type="text" data-i18n-placeholder="tplNewPh" placeholder="Neue Vorlage"><button class="btn btn-sm tpl-add-btn" data-cat="kraft" data-i18n="tplAdd">+ Hinzufügen</button></div>
+        </div>
         <div class="sub-box bulk-box">
           <div class="bulk-triggers">
             <button class="btn btn-sm bulk-trigger" data-cat="kraft" data-mode="insert" data-i18n="bulkInsert">+ Wochen einfügen</button>
@@ -703,6 +738,12 @@
       <summary><svg class="tools-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span data-i18n="tools">Werkzeuge &amp; Infos</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tools-body">
         <div class="legend" data-i18n="legendFlex"></div>
+        <div class="sub-box tpl-box" data-cat="flex">
+          <div class="upload-title" data-i18n="templates">Vorlagen</div>
+          <div class="upload-desc" style="margin-top:0" data-i18n="tplDesc"></div>
+          <div class="tpl-list" id="tplList-flex"></div>
+          <div class="tpl-add"><input class="inp tpl-new-note" type="text" data-i18n-placeholder="tplNewPh" placeholder="Neue Vorlage"><button class="btn btn-sm tpl-add-btn" data-cat="flex" data-i18n="tplAdd">+ Hinzufügen</button></div>
+        </div>
         <div class="sub-box bulk-box">
           <div class="bulk-triggers">
             <button class="btn btn-sm bulk-trigger" data-cat="flex" data-mode="insert" data-i18n="bulkInsert">+ Wochen einfügen</button>
@@ -790,6 +831,10 @@
       <summary><span data-i18n="uploadDescToggle">Details &amp; Format</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="sync-desc" data-i18n-html="syncDesc"></div>
     </details>
+    <div class="toggle-row">
+      <div><b data-i18n="autoSync">Automatisch synchronisieren</b><small data-i18n="autoSyncDesc"></small></div>
+      <label class="switch"><input type="checkbox" id="autoSyncToggle" checked><span></span></label>
+    </div>
     <div class="sync-fields">
       <label class="unit-field">
         <span class="date-input-label" data-i18n="patLabel">Personal Access Token</span>
@@ -805,6 +850,18 @@
       <button class="btn" id="syncPullBtn" data-i18n="syncDownload">↓ Herunterladen</button>
     </div>
     <div class="bulk-status" id="syncStatus"></div>
+  </div>
+
+  <div class="group-title" data-i18n="dataTitle">Daten &amp; Backup</div>
+  <div class="setting-group">
+    <div class="setting-row"><span data-i18n="exportExcel">Excel-Export</span><button class="btn btn-sm" id="exportXlsxBtn">⬇ .xlsx</button></div>
+    <div class="setting-row"><span data-i18n="exportCsv">CSV-Export</span><button class="btn btn-sm" id="exportCsvBtn">⬇ .csv</button></div>
+    <div class="setting-row"><span data-i18n="backupTitle">Backup</span>
+      <div class="row-actions">
+        <button class="btn btn-sm" id="backupDownloadBtn" data-i18n="backupSave">Sichern</button>
+        <label class="btn btn-sm file-btn"><span data-i18n="backupRestore">Wiederherstellen</span><input type="file" id="backupRestoreInput" accept=".json,application/json"></label>
+      </div>
+    </div>
   </div>
 
   <p class="footer-note" data-i18n="footer"></p>
@@ -1014,6 +1071,16 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    autoSync: 'Automatisch synchronisieren', autoSyncDesc: 'Änderungen werden nach wenigen Sekunden hochgeladen. Beim Öffnen der App wird der neueste Stand geladen.',
+    syncPending: 'Änderungen werden gleich synchronisiert …',
+    templates: 'Vorlagen', tplDesc: 'Erscheinen als Schnellauswahl unter leeren Notiz- bzw. Fokus-Feldern – ein Tipp übernimmt sie.',
+    tplNewPh: 'Neue Vorlage, z. B. Rücken · Bizeps · Bauch', tplAdd: '+ Hinzufügen', tplEmpty: 'Noch keine Vorlagen.',
+    dataTitle: 'Daten & Backup', exportExcel: 'Excel-Export', exportCsv: 'CSV-Export', backupTitle: 'Backup (JSON)',
+    backupSave: 'Sichern', backupRestore: 'Wiederherstellen',
+    backupConfirm: 'Backup wiederherstellen? Der aktuelle Stand auf diesem Gerät wird dadurch ersetzt.',
+    backupRestored: 'Backup wiederhergestellt', backupInvalid: 'Keine gültige Backup-Datei.',
+    exportDone: 'Export erstellt', exportNoLib: 'Excel-Bibliothek nicht geladen – Internetverbindung prüfen oder CSV nutzen.',
+    wochentag: 'Wochentag', kategorie: 'Kategorie', von: 'Von', bis: 'Bis', gesamtPct: 'Gesamt %', jaWort: 'ja', neinWort: 'nein',
     zoom: 'Zoom', darken: 'Abdunkeln', done: 'Fertig', reset: 'Zurücksetzen', otherImage: 'Anderes Bild', headerImageEdit: 'Anpassen',
   },
   en: {
@@ -1150,6 +1217,16 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    autoSync: 'Sync automatically', autoSyncDesc: 'Changes are uploaded after a few seconds. The latest version is loaded when you open the app.',
+    syncPending: 'Changes will sync shortly …',
+    templates: 'Templates', tplDesc: 'Shown as quick picks below empty note/focus fields – one tap fills them in.',
+    tplNewPh: 'New template, e.g. Back · Biceps · Abs', tplAdd: '+ Add', tplEmpty: 'No templates yet.',
+    dataTitle: 'Data & backup', exportExcel: 'Excel export', exportCsv: 'CSV export', backupTitle: 'Backup (JSON)',
+    backupSave: 'Save', backupRestore: 'Restore',
+    backupConfirm: 'Restore backup? This replaces the current data on this device.',
+    backupRestored: 'Backup restored', backupInvalid: 'Not a valid backup file.',
+    exportDone: 'Export created', exportNoLib: 'Excel library not loaded – check your connection or use CSV.',
+    wochentag: 'Weekday', kategorie: 'Category', von: 'From', bis: 'To', gesamtPct: 'Total %', jaWort: 'yes', neinWort: 'no',
     zoom: 'Zoom', darken: 'Darken', done: 'Done', reset: 'Reset', otherImage: 'Other photo', headerImageEdit: 'Adjust',
   }
 };
@@ -1365,6 +1442,7 @@ function saveState(){
   state.updatedAt = Date.now();
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ console.error("Speichern fehlgeschlagen", e); }
+  scheduleAutoPush();
 }
 
 // ---------------- GitHub Gist sync (cross-device) ----------------
@@ -1385,7 +1463,7 @@ function refreshSyncFields(){
   const ind = document.getElementById('syncIndicator');
   if(ind) ind.hidden = !getSyncToken();
 }
-function setSyncStatus(msg, isError){
+function setSyncStatus(msg, isError, quiet){
   const el = document.getElementById('syncStatus');
   if(!el) return;
   el.textContent = msg;
@@ -1397,7 +1475,7 @@ function setSyncStatus(msg, isError){
     ind.classList.add(busy ? 'busy' : (isError ? 'error' : 'ok'));
     ind.title = msg;
   }
-  if(isError) showToast(msg, {error:true, duration:4500});
+  if(isError && !quiet) showToast(msg, {error:true, duration:4500});
 }
 
 async function githubErrorMessage(res){
@@ -1407,9 +1485,10 @@ async function githubErrorMessage(res){
   }catch(e){ /* body wasn't JSON */ }
   return `HTTP ${res.status}`;
 }
-async function pushToGist(){
+async function pushToGist(opts){
+  const auto = !!(opts && opts.auto);
   const token = getSyncToken();
-  if(!token){ setSyncStatus(t('syncNeedToken'), true); return; }
+  if(!token){ if(!auto) setSyncStatus(t('syncNeedToken'), true); return; }
   setSyncStatus(t('syncUploading'), false);
   const content = JSON.stringify(state, null, 2);
   const gistId = getSyncGistId();
@@ -1432,9 +1511,13 @@ async function pushToGist(){
     const data = await res.json();
     if(!gistId){ setSyncGistId(data.id); refreshSyncFields(); }
     setSyncStatus(t('syncUploaded',{time:new Date().toLocaleTimeString(currentLang==='en'?'en-US':'de-DE'), id:data.id}), false);
-    showToast('↑ ' + t('syncOk'));
+    autoSyncErrorShown = false;
+    if(!auto) showToast('↑ ' + t('syncOk'));
+    return true;
   }catch(e){
-    setSyncStatus(t('syncUploadError',{msg:e.message}), true);
+    setSyncStatus(t('syncUploadError',{msg:e.message}), true, auto && autoSyncErrorShown);
+    if(auto) autoSyncErrorShown = true;
+    return false;
   }
 }
 async function pullFromGist(silent){
@@ -1445,6 +1528,7 @@ async function pullFromGist(silent){
     return;
   }
   setSyncStatus(t('syncDownloading'), false);
+  lastPullAt = Date.now();
   try{
     const res = await fetch(`https://api.github.com/gists/${gistId}`, {
       headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github+json' }
@@ -1467,22 +1551,64 @@ async function pullFromGist(silent){
       if(!proceed){ setSyncStatus(t('syncDownloadCancelled'), false); return; }
     }
 
-    state = parsed;
-    if(!state.units) state.units = {lauf:{},kraft:{},flex:{},sauna:{},gewicht:{}};
-    ['lauf','kraft','flex','sauna','gewicht'].forEach(cat=>{ if(!state.units[cat]) state.units[cat]={}; });
-    if(state.windowEnd){ WINDOW_END = state.windowEnd; weeks = buildWeeks(); }
-    ensureUnits();
-    saveState();
-    buildStatScopeOptions();
-    updateDateRangeLabel();
-    loadHeaderImage();
-    renderAll();
+    adoptState(parsed, true);
     setSyncStatus(t('syncDownloaded',{time:new Date().toLocaleTimeString(currentLang==='en'?'en-US':'de-DE')}), false);
     showToast('↓ ' + t('syncOk'));
   }catch(e){
     setSyncStatus(t('syncDownloadError',{msg:e.message}), true);
   }
 }
+
+// Replaces the in-memory state with a loaded one (Gist download or backup restore).
+function adoptState(parsed, fromRemote){
+  const prevUpdatedAt = parsed.updatedAt;
+  state = parsed;
+  if(!state.units) state.units = {lauf:{},kraft:{},flex:{},sauna:{},gewicht:{}};
+  ['lauf','kraft','flex','sauna','gewicht'].forEach(cat=>{ if(!state.units[cat]) state.units[cat]={}; });
+  if(state.windowEnd){ WINDOW_END = state.windowEnd; weeks = buildWeeks(); }
+  ensureUnits();
+  suppressAutoPush = !!fromRemote;   // data that just came from the Gist doesn't need to go straight back up
+  saveState();
+  suppressAutoPush = false;
+  if(fromRemote && prevUpdatedAt) { state.updatedAt = prevUpdatedAt; try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+  buildStatScopeOptions();
+  updateDateRangeLabel();
+  document.getElementById("loadStatus").textContent = t('planStatus',{n:weeks.length});
+  loadHeaderImage();
+  renderAll();
+}
+
+// ---------------- Automatic background sync ----------------
+const AUTOSYNC_KEY = 'trainingsplan-autosync';
+let syncReady = false, suppressAutoPush = false, autoPushTimer = null, pushInFlight = false, pushQueued = false, lastPullAt = 0, autoSyncErrorShown = false;
+function autoSyncEnabled(){ try{ return localStorage.getItem(AUTOSYNC_KEY) !== '0'; }catch(e){ return true; } }
+function scheduleAutoPush(){
+  if(!syncReady || suppressAutoPush || !autoSyncEnabled() || !getSyncToken()) return;
+  clearTimeout(autoPushTimer);
+  autoPushTimer = setTimeout(runAutoPush, 2500);
+  const ind = document.getElementById('syncIndicator');
+  if(ind && !pushInFlight){ ind.classList.remove('ok','error','busy'); ind.classList.add('pending'); ind.title = t('syncPending'); }
+}
+async function runAutoPush(){
+  autoPushTimer = null;
+  if(pushInFlight){ pushQueued = true; return; }
+  pushInFlight = true;
+  document.getElementById('syncIndicator').classList.remove('pending');
+  await pushToGist({auto:true});
+  pushInFlight = false;
+  if(pushQueued){ pushQueued = false; runAutoPush(); }
+}
+function flushAutoPush(){
+  if(autoPushTimer){ clearTimeout(autoPushTimer); runAutoPush(); }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden'){ flushAutoPush(); return; }
+  // back in the foreground: fetch what other devices may have uploaded in the meantime
+  if(syncReady && autoSyncEnabled() && getSyncToken() && getSyncGistId() && !autoPushTimer && !pushInFlight && Date.now() - lastPullAt > 30000){
+    pullFromGist(true);
+  }
+});
+window.addEventListener('pagehide', flushAutoPush);
 
 function updateUnit(cat,week,id,patch){
   const arr = state.units[cat][week];
@@ -1594,9 +1720,9 @@ async function handleLaufUpload(file){
 
   const parsedRows = rows.map(row=>{
     const keys = Object.keys(row);
-    const dKey = keys.find(k=>k.toLowerCase().includes('datum'));
-    const zKey = keys.find(k=>k.toLowerCase().includes('ziel'));
-    const nKey = keys.find(k=>k.toLowerCase().includes('notiz'));
+    const dKey = keys.find(k=>k.toLowerCase().includes('datum')) || keys.find(k=>k.toLowerCase()==='date');
+    const zKey = keys.find(k=>k.toLowerCase().includes('ziel')) || keys.find(k=>k.toLowerCase().startsWith('target'));
+    const nKey = keys.find(k=>k.toLowerCase().includes('notiz')) || keys.find(k=>k.toLowerCase()==='note');
     return {
       dateIso: dKey ? parseUploadDate(row[dKey]) : null,
       planKm: zKey ? parseUploadKm(row[zKey]) : '',
@@ -1716,8 +1842,71 @@ function fieldHtml(label, inner, extraCls, tag){
 function doneDateFieldHtml(u){
   return fieldHtml(`${t('erledigtAm')}${u.doneDate?` <span class="weekday-tag">· ${weekdayAbbr(u.doneDate)}</span>`:''}`, `<input type="date" class="u-donedate" value="${u.doneDate||''}">`);
 }
-function noteFieldHtml(label, u, ph){
-  return fieldHtml(label, `<textarea class="u-note" rows="1" placeholder="${ph}">${escHtml(u.note)}</textarea>`, 'u-wide');
+function noteFieldHtml(label, u, ph, cat){
+  return fieldHtml(label, `<textarea class="u-note" rows="1" placeholder="${ph}">${escHtml(u.note)}</textarea>`, 'u-wide') + templateChipsHtml(cat, u);
+}
+
+// ---------------- Templates (Vorlagen) ----------------
+const TEMPLATE_CATS = ['lauf','kraft','flex'];
+function suggestTemplates(cat){
+  const counts = new Map();
+  Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    const n = (u.note||'').trim();
+    if(!n) return;
+    const e = counts.get(n) || {n:0, km:{}};
+    e.n++;
+    if(cat==='lauf' && u.planKm!=='' && u.planKm!=null) e.km[u.planKm] = (e.km[u.planKm]||0) + 1;
+    counts.set(n, e);
+  }));
+  return [...counts.entries()].filter(([,e])=>e.n>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,6).map(([note,e])=>{
+    const tpl = {id:uid(), note};
+    if(cat==='lauf'){ const km = Object.entries(e.km).sort((a,b)=>b[1]-a[1])[0]; if(km) tpl.planKm = km[0]; }
+    return tpl;
+  });
+}
+function getTemplates(cat){
+  if(!state.templates) state.templates = {};
+  if(!Array.isArray(state.templates[cat])) state.templates[cat] = suggestTemplates(cat);
+  return state.templates[cat];
+}
+function tplLabelHtml(tp){ return `${escHtml(tp.note)}${tp.planKm!==undefined && tp.planKm!==''?`<small>${fmtKm(parseFloat(tp.planKm))} km</small>`:''}`; }
+function templateChipsHtml(cat, u){
+  if(!TEMPLATE_CATS.includes(cat) || (u.note||'').trim()) return '';
+  const tpls = getTemplates(cat);
+  if(!tpls.length) return '';
+  return `<div class="tpl-chips u-wide">${tpls.map(tp=>`<button type="button" class="tpl-chip" data-tpl="${tp.id}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
+}
+function renderTemplateLists(){
+  TEMPLATE_CATS.forEach(cat=>{
+    const el = document.getElementById('tplList-'+cat);
+    if(!el) return;
+    const tpls = getTemplates(cat);
+    el.innerHTML = tpls.length
+      ? tpls.map(tp=>`<span class="tpl-item">${tplLabelHtml(tp)}<button class="tpl-del" data-cat="${cat}" data-id="${tp.id}" aria-label="✕">✕</button></span>`).join('')
+      : `<span class="bulk-day-hint">${t('tplEmpty')}</span>`;
+  });
+}
+function applyTemplate(cat, week, id, tplId){
+  const tp = getTemplates(cat).find(x=>x.id===tplId);
+  const u = findUnit(cat, week, id);
+  if(!tp || !u) return;
+  const patch = {note: tp.note};
+  if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!=='' && (u.planKm===''||u.planKm===undefined||u.planKm===null)) patch.planKm = tp.planKm;
+  Object.assign(u, patch);
+  saveState(); renderAll(); flashUnit(id); haptic(8);
+}
+function addTemplateFromBox(box){
+  const cat = box.dataset.cat;
+  const noteEl = box.querySelector('.tpl-new-note'), kmEl = box.querySelector('.tpl-new-km');
+  const note = noteEl.value.trim();
+  if(!note) { noteEl.focus(); return; }
+  const list = getTemplates(cat);
+  const km = kmEl && kmEl.value!=='' ? kmEl.value : undefined;
+  const existing = list.find(x=>x.note.toLowerCase()===note.toLowerCase());
+  if(existing){ if(km!==undefined) existing.planKm = km; }
+  else { const tpl = {id:uid(), note}; if(km!==undefined) tpl.planKm = km; list.push(tpl); }
+  noteEl.value = ''; if(kmEl) kmEl.value = '';
+  saveState(); renderAll();
 }
 function rowAttrs(cat, wk, u, statusClass){
   const isToday = u.date===todayISO();
@@ -1743,7 +1932,7 @@ function laufUnitRow(wk,u,opts){
       ${fieldHtml(t('zielKm'), `<input type="number" step="0.1" class="u-plankm" value="${u.planKm||''}" placeholder="km">`)}
       ${fieldHtml(t('gelaufenKm'), `<input type="number" step="0.1" class="u-actualkm" value="${u.actualKm||''}" placeholder="km">`)}
       ${doneDateFieldHtml(u)}
-      ${noteFieldHtml(t('notiz'), u, t('phLauf'))}
+      ${noteFieldHtml(t('notiz'), u, t('phLauf'), 'lauf')}
     </div>
   </div>`;
 }
@@ -1753,7 +1942,7 @@ function checkUnitRow(cat, wk, u, opts, noteLabel, ph){
   return `<div ${rowAttrs(cat,wk,u,isUnitDone(cat,u)?'status-over':'')}>
     ${unitHeadHtml(cat,u,opts,checkBtnHtml(cat,u.done))}
     <div class="u-grid">
-      ${noteFieldHtml(noteLabel, u, ph)}
+      ${noteFieldHtml(noteLabel, u, ph, cat)}
       ${doneDateFieldHtml(u)}
     </div>
   </div>`;
@@ -2285,6 +2474,7 @@ function renderAll(){
   document.getElementById('gewichtList').innerHTML = renderGewicht(currentIdx);
   renderHero(currentIdx);
   renderToday();
+  renderTemplateLists();
   renderPanelSubs(currentIdx);
   renderStats();
   renderSpotlight(currentIdx);
@@ -2671,6 +2861,21 @@ document.getElementById('app').addEventListener('click', e=>{
     toggleUnitDone(row.dataset.cat, row.dataset.week, row.dataset.id);
     const u = findUnit(row.dataset.cat, row.dataset.week, row.dataset.id);
     if(u && u.done){ flashUnit(row.dataset.id); haptic(12); }
+    return;
+  }
+  const tplChip = e.target.closest('.tpl-chip');
+  if(tplChip){
+    const row = tplChip.closest('.unit-row');
+    applyTemplate(row.dataset.cat, row.dataset.week, row.dataset.id, tplChip.dataset.tpl);
+    return;
+  }
+  const tplAdd = e.target.closest('.tpl-add-btn');
+  if(tplAdd){ addTemplateFromBox(tplAdd.closest('.tpl-box')); return; }
+  const tplDel = e.target.closest('.tpl-del');
+  if(tplDel){
+    const list = getTemplates(tplDel.dataset.cat);
+    const i = list.findIndex(x=>x.id===tplDel.dataset.id);
+    if(i>=0){ list.splice(i,1); saveState(); renderAll(); }
     return;
   }
   const quickBtn = e.target.closest('.u-quick');
@@ -3108,9 +3313,123 @@ document.getElementById('langToggle').addEventListener('click', ()=>{
   applyLanguage(currentLang==='de' ? 'en' : 'de');
 });
 
+document.getElementById('app').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && e.target.closest('.tpl-add') && e.target.tagName==='INPUT'){ e.preventDefault(); addTemplateFromBox(e.target.closest('.tpl-box')); }
+});
+
+// ---------------- Export & backup ----------------
+// Excel serial day number (timezone-independent), shown via a date number format
+function isoToExcelDate(iso){ if(!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return (Date.UTC(y, m-1, d) - Date.UTC(1899, 11, 30)) / 86400000; }
+function numOrBlank(v){ const n = parseFloat(String(v).replace(',','.')); return isNaN(n) ? '' : n; }
+function sortedUnits(cat){
+  const rows = [];
+  weeks.forEach(wk=>(state.units[cat][wk.w]||[]).forEach(u=>rows.push({wk,u})));
+  rows.sort((a,b)=>(a.u.date||'').localeCompare(b.u.date||''));
+  return rows;
+}
+function exportRowsByCat(dateFn){
+  const yes = t('jaWort'), no = t('neinWort');
+  const base = (wk,u)=>({[t('woche')]:wk.w, [t('datum')]:dateFn(u.date), [t('wochentag')]:weekdayAbbr(u.date)});
+  return {
+    lauf: sortedUnits('lauf').map(({wk,u})=>Object.assign(base(wk,u), {[t('zielKm')]:numOrBlank(u.planKm), [t('gelaufenKm')]:numOrBlank(u.actualKm), [t('erledigt')]:isUnitDone('lauf',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
+    kraft: sortedUnits('kraft').map(({wk,u})=>Object.assign(base(wk,u), {[t('uebungFokus')]:u.note||'', [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate)})),
+    flex: sortedUnits('flex').map(({wk,u})=>Object.assign(base(wk,u), {[t('training')]:u.note||'', [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate)})),
+    sauna: sortedUnits('sauna').map(({wk,u})=>Object.assign(base(wk,u), {[t('gaenge')]:numOrBlank(u.gaenge), [t('erledigt')]:isUnitDone('sauna',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
+    gewicht: sortedUnits('gewicht').map(({wk,u})=>Object.assign(base(wk,u), {[t('gewicht')+' (kg)']:numOrBlank(u.gewicht), [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''}))
+  };
+}
+function exportSummaryRows(dateFn){
+  return weeks.map(wk=>{
+    const row = {[t('woche')]:wk.w, [t('von')]:dateFn(wk.mo), [t('bis')]:dateFn(wk.so)};
+    let d=0, tot=0;
+    ALL_CATS.forEach(cat=>{ const c = countForWeek(cat, wk.w); d+=c.done; tot+=c.total; row[t('nav'+capCat(cat))] = c.total ? `${c.done}/${c.total}` : ''; });
+    const km = laufKmForWeek(wk.w);
+    row[t('kmZiel')] = km.plan || ''; row[t('kmGelaufen')] = km.act || '';
+    row[t('gesamtPct')] = tot ? Math.round(d/tot*100) : '';
+    return row;
+  });
+}
+function exportFileBase(){ return `training-log-${todayISO()}`; }
+function exportXlsx(){
+  if(typeof XLSX === 'undefined'){ showToast(t('exportNoLib'), {error:true, duration:4500}); return; }
+  const wb = XLSX.utils.book_new();
+  const addSheet = (name, rows)=>{
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
+    const cols = rows.length ? Object.keys(rows[0]) : [];
+    const dateCols = [t('datum'), t('erledigtAm'), t('von'), t('bis')];
+    cols.forEach((k, ci)=>{
+      if(!dateCols.includes(k)) return;
+      rows.forEach((r, ri)=>{ const cell = ws[XLSX.utils.encode_cell({r:ri+1, c:ci})]; if(cell && cell.t==='n') cell.z = 'dd.mm.yyyy'; });
+    });
+    ws['!cols'] = cols.map(k=>({wch: Math.min(48, Math.max(k.length+2, ...rows.map(r=>(dateCols.includes(k) ? 11 : String(r[k]??'').length+1))))}));
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0,31));
+  };
+  addSheet(t('tabUebersicht'), exportSummaryRows(isoToExcelDate));
+  const byCat = exportRowsByCat(isoToExcelDate);
+  ALL_CATS.forEach(cat=>addSheet(t('nav'+capCat(cat)), byCat[cat]));
+  XLSX.writeFile(wb, exportFileBase()+'.xlsx');
+  showToast('⬇ ' + t('exportDone'));
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function exportCsv(){
+  const sep = currentLang==='de' ? ';' : ',';
+  const fmtNum = v => v==='' ? '' : (currentLang==='de' ? String(v).replace('.', ',') : String(v));
+  const cell = v => { const s = String(v??''); return /[";,\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const header = [t('kategorie'), t('woche'), t('datum'), t('wochentag'), t('zielKm'), t('gelaufenKm'), t('gaenge'), t('gewicht')+' (kg)', t('erledigt'), t('erledigtAm'), t('notiz')];
+  const lines = [header.map(cell).join(sep)];
+  ALL_CATS.forEach(cat=>sortedUnits(cat).forEach(({wk,u})=>{
+    lines.push([
+      t('nav'+capCat(cat)), wk.w, u.date?fmt(u.date):'', weekdayAbbr(u.date),
+      cat==='lauf'?fmtNum(numOrBlank(u.planKm)):'', cat==='lauf'?fmtNum(numOrBlank(u.actualKm)):'',
+      cat==='sauna'?fmtNum(numOrBlank(u.gaenge)):'', cat==='gewicht'?fmtNum(numOrBlank(u.gewicht)):'',
+      isUnitDone(cat,u)?t('jaWort'):t('neinWort'), u.doneDate?fmt(u.doneDate):'', u.note||''
+    ].map(cell).join(sep));
+  }));
+  downloadBlob(new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}), exportFileBase()+'.csv');
+  showToast('⬇ ' + t('exportDone'));
+}
+function downloadBackup(){
+  downloadBlob(new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}), exportFileBase()+'-backup.json');
+  showToast('⬇ ' + t('exportDone'));
+}
+document.getElementById('exportXlsxBtn').addEventListener('click', exportXlsx);
+document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+document.getElementById('backupDownloadBtn').addEventListener('click', downloadBackup);
+document.getElementById('backupRestoreInput').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    const parsed = JSON.parse(await file.text());
+    if(!parsed || typeof parsed !== 'object' || !parsed.units) throw new Error('invalid');
+    if(!confirm(t('backupConfirm'))) return;
+    adoptState(parsed, false);
+    closeSheet();
+    showToast('✓ ' + t('backupRestored'));
+  }catch(err){
+    showToast(t('backupInvalid'), {error:true});
+  }
+});
+
+const autoSyncToggle = document.getElementById('autoSyncToggle');
+autoSyncToggle.checked = autoSyncEnabled();
+autoSyncToggle.addEventListener('change', ()=>{
+  try{ localStorage.setItem(AUTOSYNC_KEY, autoSyncToggle.checked ? '1' : '0'); }catch(e){}
+  if(autoSyncToggle.checked && getSyncToken()) runAutoPush();
+});
+
 loadState();
 if(getSyncToken() && getSyncGistId()){
-  pullFromGist(true);
+  // auto-sync only starts after the startup check, so an outdated local copy never overwrites newer data in the Gist
+  pullFromGist(true).finally(()=>{ syncReady = true; });
+} else {
+  syncReady = true;
 }
 </script>
 </body>
