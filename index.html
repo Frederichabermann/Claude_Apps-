@@ -359,6 +359,11 @@
   .bulk-day-label{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:var(--c,var(--text));margin-bottom:6px;}
   .bulk-day-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
   .bulk-day-row > .unit-field{flex:1 1 140px;}
+  .bulk-info{font-size:12.5px;line-height:1.6;color:var(--text-dim);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;}
+  .bulk-info b{color:var(--text);}
+  .bulk-preview{margin-top:4px;color:var(--text);font-weight:600;}
+  .bulk-preview:empty{display:none;}
+  .bulk-preview b{color:var(--c);}
   .bulk-day-hint{color:var(--text-faint);font-size:12.5px;font-style:italic;}
   .bulk-warning{color:var(--over);font-size:12.5px;line-height:1.5;display:block;}
   .bulk-biweekly-label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;min-height:38px;}
@@ -407,6 +412,17 @@
   .today-count{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums;}
   .today-card.all-done .today-count{color:var(--done);}
   .today-card.all-done .today-dot{animation:none;}
+  .unit-row{touch-action:pan-y;}
+  .unit-row.swiping{z-index:2;will-change:transform;}
+  .swipe-bg{position:absolute;z-index:1;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:13.5px;font-weight:700;color:#fff;background:var(--surface-3);transition:background .15s,opacity .25s;pointer-events:none;}
+  .swipe-bg span{opacity:0;transition:opacity .15s,transform .15s;}
+  .swipe-bg.dir-done{background:color-mix(in srgb,var(--done) 55%,var(--surface-3));}
+  .swipe-bg.dir-done .sw-done{opacity:.85;}
+  .swipe-bg.dir-del{background:color-mix(in srgb,var(--under) 55%,var(--surface-3));}
+  .swipe-bg.dir-del .sw-del{opacity:.85;}
+  .swipe-bg.armed.dir-done{background:var(--done);}
+  .swipe-bg.armed.dir-del{background:var(--under);}
+  .swipe-bg.armed span{transform:scale(1.08);opacity:1;}
   .unit-row.flash{animation:flash .7s var(--ease);}
   @keyframes flash{0%{transform:scale(1);}35%{transform:scale(1.015);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent);}100%{transform:scale(1);}}
   .u-head{display:flex;align-items:center;gap:8px;min-height:36px;}
@@ -1010,7 +1026,8 @@ const marathonWeeks = [
 function addDays(iso,d){const dt=new Date(iso+"T00:00:00Z");dt.setUTCDate(dt.getUTCDate()+d);return dt.toISOString().slice(0,10);}
 function fmt(iso){const [y,m,d]=iso.split("-");return `${d}.${m}.${y}`;}
 function fmtKm(n){return n.toLocaleString('de-DE',{maximumFractionDigits:1});}
-function todayISO(){return new Date().toISOString().slice(0,10);}
+// local calendar date (not UTC), so "today" switches at local midnight
+function todayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 
 // ---------------- i18n (DE / EN) ----------------
 let currentLang = 'de';
@@ -1023,7 +1040,7 @@ const I18N = {
     langToggle: 'EN',
     syncTitle: 'Geräte-Sync über GitHub Gist',
     syncSettings: 'Einstellungen',
-    syncDesc: 'Optional: synchronisiere deine Daten geräteübergreifend über einen privaten GitHub Gist. Token und Gist-ID werden nur lokal in <b>diesem</b> Browser gespeichert (localStorage), niemals sonst wohin übertragen außer an die GitHub API.<br><b>Wichtig:</b> Die Gist-API funktioniert nur mit einem <b>klassischen</b> Personal Access Token mit Scope <b>gist</b> (Einstellungen → Developer settings → Tokens (classic)) — ein "fine-grained" Token funktioniert dafür <b>nicht</b>.<br><b>Ablauf für 2 Geräte:</b> Auf Gerät 1 Token eintragen, Gist-ID leer lassen, "↑ Hochladen" klicken — danach steht dort eine neue Gist-ID. Diese exakt gleiche ID auf Gerät 2 eintragen (Feld "Gist-ID"), dort denselben Token eintragen, dann "↓ Herunterladen". Ohne identische Gist-ID auf beiden Geräten entstehen sonst zwei getrennte, nicht verbundene Gists.<br>Beim Öffnen der App wird automatisch geprüft, ob im Gist ein neuerer Stand liegt — deine lokalen Änderungen werden dabei nie ungefragt überschrieben, solange du sie nicht schon hochgeladen hast.',
+    syncDesc: 'Optional: synchronisiere deine Daten geräteübergreifend über einen privaten GitHub Gist. Token und Gist-ID werden nur lokal in <b>diesem</b> Browser gespeichert (localStorage), niemals sonst wohin übertragen außer an die GitHub API.<br><b>Wichtig:</b> Die Gist-API funktioniert nur mit einem <b>klassischen</b> Personal Access Token mit Scope <b>gist</b> (Einstellungen → Developer settings → Tokens (classic)) — ein "fine-grained" Token funktioniert dafür <b>nicht</b>.<br><b>Ablauf für 2 Geräte:</b> Auf Gerät 1 Token eintragen, Gist-ID leer lassen, "↑ Hochladen" klicken — danach steht dort eine neue Gist-ID. Diese exakt gleiche ID auf Gerät 2 eintragen (Feld "Gist-ID"), dort denselben Token eintragen, dann "↓ Herunterladen". Ohne identische Gist-ID auf beiden Geräten entstehen sonst zwei getrennte, nicht verbundene Gists.<br>Änderungen von mehreren Geräten werden <b>pro Einheit zusammengeführt</b>: Die jeweils neuere Änderung gewinnt, Änderungen an verschiedenen Einheiten bleiben alle erhalten – auch wenn du auf zwei Geräten gleichzeitig arbeitest.',
     patLabel: 'Personal Access Token',
     gistLabel: 'Gist-ID (optional)',
     gistPlaceholder: 'wird automatisch erstellt',
@@ -1149,6 +1166,11 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    bulkFilledUntil: '{cat}: Einheiten vorhanden bis <b>W{w}</b> ({d})', bulkFilledNone: '{cat}: noch keine Einheiten vorhanden',
+    bulkPlanUntil: 'Plan reicht bis <b>W{w}</b> ({d})',
+    bulkPreviewInsert: '→ Neu angelegt: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} Wochen)',
+    bulkPreviewUpdate: '→ Wird überschrieben: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} Wochen)',
+    swipeDone: 'Als erledigt markiert', swipeUndone: 'Nicht mehr erledigt', swipeDoneLbl: 'Erledigt', swipeDelLbl: 'Löschen', swipeKmFirst: 'Erst Ziel- oder gelaufene km eintragen',
     profile: 'Profil', personal: 'Persönliche Daten', name: 'Name', namePh: 'Dein Name', birthday: 'Geburtstag',
     address: 'Adresse', addressPh: 'Straße, PLZ Ort', photoChoose: 'Foto wählen', remove: 'Entfernen', edit: 'Bearbeiten',
     eintragen: 'Eintragen', ageYears: '{n} Jahre', profileHint: 'Tippe hier, um dein Profil anzulegen',
@@ -1173,7 +1195,7 @@ const I18N = {
     langToggle: 'DE',
     syncTitle: 'Cross-device sync via GitHub Gist',
     syncSettings: 'Settings',
-    syncDesc: 'Optional: sync your data across devices via a private GitHub Gist. The token and Gist ID are stored only locally in <b>this</b> browser (localStorage), never sent anywhere except to the GitHub API.<br><b>Important:</b> the Gist API only works with a <b>classic</b> Personal Access Token with the <b>gist</b> scope (Settings → Developer settings → Tokens (classic)) — a "fine-grained" token will <b>not</b> work for this.<br><b>Workflow for 2 devices:</b> On device 1, enter the token, leave the Gist ID blank, click "↑ Upload" — a new Gist ID will appear. Enter that exact same ID on device 2 (field "Gist ID"), enter the same token there, then click "↓ Download". Without an identical Gist ID on both devices, you\'ll end up with two separate, unconnected Gists.<br>When opening the app, it automatically checks whether the Gist has a newer version — your local changes are never overwritten without asking, as long as you haven\'t already uploaded them.',
+    syncDesc: 'Optional: sync your data across devices via a private GitHub Gist. The token and Gist ID are stored only locally in <b>this</b> browser (localStorage), never sent anywhere except to the GitHub API.<br><b>Important:</b> the Gist API only works with a <b>classic</b> Personal Access Token with the <b>gist</b> scope (Settings → Developer settings → Tokens (classic)) — a "fine-grained" token will <b>not</b> work for this.<br><b>Workflow for 2 devices:</b> On device 1, enter the token, leave the Gist ID blank, click "↑ Upload" — a new Gist ID will appear. Enter that exact same ID on device 2 (field "Gist ID"), enter the same token there, then click "↓ Download". Without an identical Gist ID on both devices, you\'ll end up with two separate, unconnected Gists.<br>Changes from several devices are <b>merged per entry</b>: the newer change wins, and changes to different entries are all kept – even when you work on two devices at the same time.',
     patLabel: 'Personal Access Token',
     gistLabel: 'Gist ID (optional)',
     gistPlaceholder: 'created automatically',
@@ -1299,6 +1321,11 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    bulkFilledUntil: '{cat}: entries exist up to <b>W{w}</b> ({d})', bulkFilledNone: '{cat}: no entries yet',
+    bulkPlanUntil: 'Plan runs until <b>W{w}</b> ({d})',
+    bulkPreviewInsert: '→ Will be created: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} weeks)',
+    bulkPreviewUpdate: '→ Will be overwritten: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} weeks)',
+    swipeDone: 'Marked as done', swipeUndone: 'No longer done', swipeDoneLbl: 'Done', swipeDelLbl: 'Delete', swipeKmFirst: 'Enter target or actual km first',
     profile: 'Profile', personal: 'Personal details', name: 'Name', namePh: 'Your name', birthday: 'Birthday',
     address: 'Address', addressPh: 'Street, ZIP City', photoChoose: 'Choose photo', remove: 'Remove', edit: 'Edit',
     eintragen: 'Add', ageYears: '{n} years', profileHint: 'Tap here to set up your profile',
@@ -1509,6 +1536,8 @@ async function loadState(){
   if(!state.units) state.units = {lauf:{},kraft:{},flex:{},sauna:{},gewicht:{}};
   ['lauf','kraft','flex','sauna','gewicht'].forEach(cat=>{ if(!state.units[cat]) state.units[cat]={}; });
   if(state.windowEnd){ WINDOW_END = state.windowEnd; weeks = buildWeeks(); }
+  normalizeUnitIds();
+  snapshotTracking();
 
   let didFix = false;
   if(state.dataRebuildVersion !== 2){
@@ -1526,6 +1555,8 @@ async function loadState(){
 function saveState(){
   state.windowEnd = WINDOW_END;
   state.updatedAt = Date.now();
+  normalizeUnitIds();
+  trackChanges();
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ console.error("Speichern fehlgeschlagen", e); }
   scheduleAutoPush();
@@ -1571,14 +1602,125 @@ async function githubErrorMessage(res){
   }catch(e){ /* body wasn't JSON */ }
   return `HTTP ${res.status}`;
 }
+// ---------------- Per-entry change tracking & merge ----------------
+// Every entry carries `mod` (last change time); deleted entries leave a tombstone in state.deleted.
+// Two devices' versions are merged entry by entry: the newer change wins, nothing else is lost.
+const SYNC_BASE_KEY = 'trainingsplan-sync-base';
+const META_KEYS = ['templates','profile','headerImage','headerImageCrop'];
+let unitSnap = null, metaSnap = {};
+function unitSig(u){ const c = Object.assign({}, u); delete c.mod; return JSON.stringify(c); }
+function forEachUnit(st, fn){ ALL_CATS.forEach(cat=>Object.entries((st.units||{})[cat]||{}).forEach(([w,arr])=>(arr||[]).forEach(u=>fn(cat, w, u)))); }
+// Built-in default entries share ids like "d-mi" in every week; give them a per-week id (same on every device).
+function normalizeUnitIds(){
+  ALL_CATS.forEach(cat=>Object.entries(state.units[cat]||{}).forEach(([w,arr])=>(arr||[]).forEach(u=>{
+    if(u.id && !u.id.startsWith('u') && !u.id.includes('@')) u.id = `${u.id}@${w}`;
+  })));
+}
+function snapshotTracking(){
+  unitSnap = new Map();
+  forEachUnit(state, (cat, w, u)=>unitSnap.set(cat+'|'+u.id, unitSig(u)));
+  META_KEYS.forEach(k=>{ metaSnap[k] = JSON.stringify(state[k] ?? null); });
+}
+function trackChanges(){
+  if(!unitSnap){ snapshotTracking(); return; }
+  const now = Date.now(), seen = new Set();
+  if(!state.deleted || typeof state.deleted!=='object') state.deleted = {};
+  if(!state.mods || typeof state.mods!=='object') state.mods = {};
+  forEachUnit(state, (cat, w, u)=>{
+    const k = cat+'|'+u.id, sig = unitSig(u);
+    seen.add(k);
+    if(unitSnap.get(k) !== sig){ u.mod = now; unitSnap.set(k, sig); }
+    if(state.deleted[k]) delete state.deleted[k];
+  });
+  unitSnap.forEach((_, k)=>{ if(!seen.has(k)){ state.deleted[k] = now; unitSnap.delete(k); } });
+  META_KEYS.forEach(k=>{
+    const j = JSON.stringify(state[k] ?? null);
+    if(metaSnap[k] !== j){ state.mods[k] = now; metaSnap[k] = j; }
+  });
+  const cutoff = now - 180*86400000;
+  Object.keys(state.deleted).forEach(k=>{ if(state.deleted[k] < cutoff) delete state.deleted[k]; });
+}
+function mergeStates(local, remote){
+  const lNewer = (local.updatedAt||0) >= (remote.updatedAt||0);
+  const out = JSON.parse(JSON.stringify(lNewer ? local : remote));
+  out.updatedAt = Math.max(local.updatedAt||0, remote.updatedAt||0);
+  out.windowEnd = [local.windowEnd, remote.windowEnd].filter(Boolean).sort().pop() || out.windowEnd;
+  out.deleted = Object.assign({}, remote.deleted||{});
+  Object.entries(local.deleted||{}).forEach(([k,v])=>{ out.deleted[k] = Math.max(out.deleted[k]||0, v); });
+  out.units = {};
+  ALL_CATS.forEach(cat=>{
+    const weeksOut = {}, best = new Map();
+    [[local, lNewer], [remote, !lNewer]].forEach(([st, preferOnTie])=>{
+      Object.entries((st.units||{})[cat]||{}).forEach(([w,arr])=>{
+        if(!weeksOut[w]) weeksOut[w] = [];
+        (arr||[]).forEach(u=>{
+          const cur = best.get(u.id), m = u.mod||0;
+          if(!cur || m > cur.m || (m === cur.m && preferOnTie && !cur.prefer)) best.set(u.id, {u, w, m, prefer:preferOnTie});
+        });
+      });
+    });
+    best.forEach(({u, w, m}, id)=>{
+      const del = out.deleted[cat+'|'+id];
+      if(del && del >= m) return;
+      if(del) delete out.deleted[cat+'|'+id];
+      weeksOut[w].push(JSON.parse(JSON.stringify(u)));
+    });
+    Object.values(weeksOut).forEach(arr=>arr.sort((a,b)=>(a.date||'').localeCompare(b.date||'')));
+    out.units[cat] = weeksOut;
+  });
+  out.mods = {};
+  META_KEYS.forEach(k=>{
+    const lm = (local.mods||{})[k]||0, rm = (remote.mods||{})[k]||0;
+    const src = lm === rm ? (lNewer ? local : remote) : (lm > rm ? local : remote);
+    if(src[k] === undefined) delete out[k]; else out[k] = JSON.parse(JSON.stringify(src[k]));
+    out.mods[k] = Math.max(lm, rm);
+  });
+  return out;
+}
+// order-independent fingerprint, to tell whether a merge changed anything
+function stateDigest(st){
+  const parts = [];
+  forEachUnit(st, (cat, w, u)=>parts.push(cat+'|'+w+'|'+u.id+'|'+unitSig(u)));
+  parts.sort();
+  META_KEYS.forEach(k=>parts.push(k+':'+JSON.stringify(st[k] ?? null)));
+  parts.push('end:'+(st.windowEnd||''));
+  parts.push('del:'+Object.keys(st.deleted||{}).sort().join(','));
+  return parts.join('\n');
+}
+async function fetchGistState(token, gistId){
+  const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+    headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github+json' }, cache:'no-store'
+  });
+  if(!res.ok) throw new Error(await githubErrorMessage(res));
+  const data = await res.json();
+  const file = data.files && data.files[GIST_FILENAME];
+  if(!file) throw new Error('Datei "' + GIST_FILENAME + '" nicht in diesem Gist gefunden');
+  const content = file.truncated ? await (await fetch(file.raw_url)).text() : file.content;
+  return JSON.parse(content);
+}
+function getSyncBase(){ try{ return localStorage.getItem(SYNC_BASE_KEY) || ''; }catch(e){ return ''; } }
+function setSyncBase(id){ try{ localStorage.setItem(SYNC_BASE_KEY, id); }catch(e){} }
+// merges remote into the local state; returns true if the local state changed
+function mergeRemoteIntoLocal(remote){
+  const merged = mergeStates(state, remote);
+  if(stateDigest(merged) === stateDigest(state)) return false;
+  adoptState(merged, true);
+  return true;
+}
+
 async function pushToGist(opts){
   const auto = !!(opts && opts.auto);
   const token = getSyncToken();
   if(!token){ if(!auto) setSyncStatus(t('syncNeedToken'), true); return; }
   setSyncStatus(t('syncUploading'), false);
-  const content = JSON.stringify(state, null, 2);
   const gistId = getSyncGistId();
   try{
+    // pick up what other devices uploaded in the meantime, so their changes aren't overwritten
+    if(gistId && getSyncBase() === gistId){
+      const remote = await fetchGistState(token, gistId);
+      mergeRemoteIntoLocal(remote);
+    }
+    const content = JSON.stringify(state, null, 2);
     let res;
     if(gistId){
       res = await fetch(`https://api.github.com/gists/${gistId}`, {
@@ -1596,6 +1738,7 @@ async function pushToGist(opts){
     if(!res.ok){ throw new Error(await githubErrorMessage(res)); }
     const data = await res.json();
     if(!gistId){ setSyncGistId(data.id); refreshSyncFields(); }
+    setSyncBase(data.id);
     setSyncStatus(t('syncUploaded',{time:new Date().toLocaleTimeString(currentLang==='en'?'en-US':'de-DE'), id:data.id}), false);
     autoSyncErrorShown = false;
     if(!auto) showToast('↑ ' + t('syncOk'));
@@ -1616,30 +1759,26 @@ async function pullFromGist(silent){
   setSyncStatus(t('syncDownloading'), false);
   lastPullAt = Date.now();
   try{
-    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
-      headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github+json' }
-    });
-    if(!res.ok) throw new Error(await githubErrorMessage(res));
-    const data = await res.json();
-    const file = data.files && data.files[GIST_FILENAME];
-    if(!file) throw new Error('Datei "' + GIST_FILENAME + '" nicht in diesem Gist gefunden');
-    const content = file.truncated ? await (await fetch(file.raw_url)).text() : file.content;
-    const parsed = JSON.parse(content);
-
-    const localUpdatedAt = state.updatedAt || 0;
-    const remoteUpdatedAt = parsed.updatedAt || 0;
-    if(remoteUpdatedAt <= localUpdatedAt){
-      if(silent){
-        setSyncStatus(t('syncLocalCurrent'), false);
-        return;
+    const parsed = await fetchGistState(token, gistId);
+    const time = new Date().toLocaleTimeString(currentLang==='en'?'en-US':'de-DE');
+    if(getSyncBase() !== gistId){
+      // first contact of this device with the Gist: take its data as the starting point
+      if(!silent && (state.updatedAt||0) > (parsed.updatedAt||0) && !confirm(t('syncConfirmOverwrite'))){
+        setSyncStatus(t('syncDownloadCancelled'), false); return;
       }
-      const proceed = confirm(t('syncConfirmOverwrite'));
-      if(!proceed){ setSyncStatus(t('syncDownloadCancelled'), false); return; }
+      adoptState(parsed, true);
+      setSyncBase(gistId);
+      setSyncStatus(t('syncDownloaded',{time}), false);
+      showToast('↓ ' + t('syncOk'));
+      return;
     }
-
-    adoptState(parsed, true);
-    setSyncStatus(t('syncDownloaded',{time:new Date().toLocaleTimeString(currentLang==='en'?'en-US':'de-DE')}), false);
-    showToast('↓ ' + t('syncOk'));
+    const changed = mergeRemoteIntoLocal(parsed);
+    // local changes the Gist doesn't have yet go back up
+    if(stateDigest(state) !== stateDigest(parsed)) needsPushAfterPull = true;
+    setSyncStatus(changed ? t('syncDownloaded',{time}) : t('syncLocalCurrent'), false);
+    if(changed && !silent) showToast('↓ ' + t('syncOk'));
+    if(!silent && !changed) showToast('✓ ' + t('syncLocalCurrent'));
+    if(needsPushAfterPull && syncReady){ needsPushAfterPull = false; scheduleAutoPush(); }
   }catch(e){
     setSyncStatus(t('syncDownloadError',{msg:e.message}), true);
   }
@@ -1652,6 +1791,8 @@ function adoptState(parsed, fromRemote){
   if(!state.units) state.units = {lauf:{},kraft:{},flex:{},sauna:{},gewicht:{}};
   ['lauf','kraft','flex','sauna','gewicht'].forEach(cat=>{ if(!state.units[cat]) state.units[cat]={}; });
   if(state.windowEnd){ WINDOW_END = state.windowEnd; weeks = buildWeeks(); }
+  normalizeUnitIds();
+  snapshotTracking();
   ensureUnits();
   suppressAutoPush = !!fromRemote;   // data that just came from the Gist doesn't need to go straight back up
   saveState();
@@ -1666,6 +1807,7 @@ function adoptState(parsed, fromRemote){
 
 // ---------------- Automatic background sync ----------------
 const AUTOSYNC_KEY = 'trainingsplan-autosync';
+let needsPushAfterPull = false;
 let syncReady = false, suppressAutoPush = false, autoPushTimer = null, pushInFlight = false, pushQueued = false, lastPullAt = 0, autoSyncErrorShown = false;
 function autoSyncEnabled(){ try{ return localStorage.getItem(AUTOSYNC_KEY) !== '0'; }catch(e){ return true; } }
 function scheduleAutoPush(){
@@ -2663,8 +2805,44 @@ function captureBulkDayValues(cat, formEl){
   });
   return stored;
 }
+function lastFilledWeek(cat){
+  for(let i=weeks.length-1;i>=0;i--){
+    const arr = state.units[cat][weeks[i].w] || [];
+    if(arr.length){ const last = arr.map(u=>u.date).filter(Boolean).sort().pop() || weeks[i].so; return {wk:weeks[i], date:last}; }
+  }
+  return null;
+}
+function bulkInfoHtml(cat){
+  const lf = lastFilledWeek(cat), end = weeks[weeks.length-1];
+  const filled = lf ? t('bulkFilledUntil',{cat:t('nav'+capCat(cat)), w:lf.wk.w, d:`${weekdayAbbr(lf.date)} ${fmt(lf.date)}`}) : t('bulkFilledNone',{cat:t('nav'+capCat(cat))});
+  return `<div class="bulk-info" style="flex:1 1 100%;">
+    <div>${filled}</div>
+    <div>${t('bulkPlanUntil',{w:end.w, d:fmt(end.so)})}</div>
+    <div class="bulk-preview"></div>
+  </div>`;
+}
+function updateBulkPreview(formEl){
+  const prev = formEl && formEl.querySelector('.bulk-preview');
+  if(!prev) return;
+  const count = parseInt((formEl.querySelector('.bulk-count')||{}).value, 10);
+  if(!count || count < 1){ prev.textContent = ''; return; }
+  const startSel = formEl.querySelector('.bulk-startweek');
+  if(startSel){
+    const start = parseInt(startSel.value, 10);
+    const biweekly = !!(formEl.querySelector('.bulk-biweekly')||{}).checked;
+    const range = weeks.filter(wk=>wk.w >= start).slice(0, count);
+    const target = range.filter(wk=>!biweekly || (wk.w - start) % 2 === 0);
+    if(!range.length){ prev.textContent = ''; return; }
+    const a = range[0], b = range[range.length-1];
+    prev.innerHTML = t('bulkPreviewUpdate',{from:a.w, to:b.w, d1:fmt(a.mo), d2:fmt(b.so), n:target.length});
+  } else {
+    const end = weeks[weeks.length-1];
+    const firstMo = addDays(end.so, 1), lastSo = addDays(end.so, count*7);
+    prev.innerHTML = t('bulkPreviewInsert',{from:end.w+1, to:end.w+count, d1:fmt(firstMo), d2:fmt(lastSo), n:count});
+  }
+}
 function buildBulkForm(cat, mode){
-  let html = `<div class="bulk-form-inner">`;
+  let html = `<div class="bulk-form-inner">` + bulkInfoHtml(cat);
   if(mode==='update'){
     html += `<div class="unit-field" style="flex:1 1 100%;"><span class="bulk-warning">${t('bulkWarning')}</span></div>`;
     html += `<div class="unit-field"><span class="date-input-label">${t('abWoche')}</span><select class="bulk-startweek">` +
@@ -2729,6 +2907,20 @@ function showBulkStatus(formEl, msg, isError){
   el.className = 'bulk-status' + (isError ? ' error' : ' ok');
 }
 
+function refreshBulkInfo(cat, formEl){
+  const old = formEl.querySelector('.bulk-info');
+  if(!old) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = bulkInfoHtml(cat);
+  old.replaceWith(tmp.firstElementChild);
+  // new weeks may exist now: refresh week pickers
+  ['.bulk-startweek','.bulk-endweek'].forEach(sel=>{
+    const el = formEl.querySelector(sel); if(!el) return;
+    const v = el.value;
+    el.innerHTML = weeks.map(wk=>`<option value="${wk.w}">${t('woche')} ${wk.w} · ${fmt(wk.mo)}</option>`).join('');
+    el.value = v;
+  });
+  updateBulkPreview(formEl);
+}
 function applyBulkInsert(cat, formEl){
   const count = parseInt(formEl.querySelector('.bulk-count').value, 10);
   if(!count || count < 1){ showBulkStatus(formEl,t('bulkNeedCount'), true); return; }
@@ -2754,6 +2946,7 @@ function applyBulkInsert(cat, formEl){
   buildStatScopeOptions();
   updateDateRangeLabel();
   renderAll();
+  refreshBulkInfo(cat, formEl);
   showBulkStatus(formEl, t('bulkInsertResult',{n:newWeeks.length, from:prevLen+1, to:weeks.length, c:wds.length}), false);
 }
 function applyBulkUpdate(cat, formEl){
@@ -2787,6 +2980,7 @@ function applyBulkUpdate(cat, formEl){
   });
   saveState();
   renderAll();
+  refreshBulkInfo(cat, formEl);
   showBulkStatus(formEl, t('bulkUpdateResult',{n:targetWeeks.length, updated, added, removed}), false);
 }
 
@@ -2829,6 +3023,108 @@ function setGaenge(cat, week, id, val){
   if(u && val!=='' && parseInt(val,10)>0 && !u.doneDate) patch.doneDate = todayISO();
   updateUnit(cat,week,id,patch);
 }
+
+// ---------------- Swipe gestures on entries (touch) ----------------
+// right = done / not done, left = delete (with undo)
+function swipeToggleDone(cat, week, id){
+  const u = findUnit(cat, week, id);
+  if(!u) return;
+  const before = Object.assign({}, u);
+  const wasDone = isUnitDone(cat, u);
+  if(cat==='kraft' || cat==='flex'){ u.done = !u.done; if(u.done && !u.doneDate) u.doneDate = todayISO(); }
+  else if(cat==='lauf'){
+    if(wasDone){ u.actualKm = ''; }
+    else if(u.planKm!=='' && u.planKm!==undefined && u.planKm!==null){ u.actualKm = String(u.planKm); if(!u.doneDate) u.doneDate = todayISO(); }
+    else { showToast(t('swipeKmFirst')); return; }
+  }
+  else if(cat==='sauna'){
+    if(wasDone){ u.gaenge = '0'; } else { u.gaenge = '1'; if(!u.doneDate) u.doneDate = todayISO(); }
+  }
+  else return;
+  saveState(); renderAll(); flashUnit(id); haptic(12);
+  showToast(wasDone ? t('swipeUndone') : '✓ ' + t('swipeDone'), {action:t('undo'), onAction:()=>{
+    const cur = findUnitAnywhere(cat, id);
+    if(cur){ Object.keys(cur).forEach(k=>{ if(!(k in before)) delete cur[k]; }); Object.assign(cur, before); saveState(); renderAll(); flashUnit(id); }
+  }});
+}
+function findUnitAnywhere(cat, id){
+  for(const arr of Object.values(state.units[cat]||{})){ const u = (arr||[]).find(x=>x.id===id); if(u) return u; }
+  return null;
+}
+(function setupSwipe(){
+  const app = document.getElementById('app');
+  let sw = null, suppressClick = false;
+  const reset = (row, animate)=>{
+    if(!row) return;
+    row.style.transition = animate ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : '';
+    row.style.transform = '';
+    const bg = row.previousElementSibling;
+    if(bg && bg.classList.contains('swipe-bg')){ bg.style.opacity = '0'; setTimeout(()=>bg.remove(), 250); }
+    setTimeout(()=>{ row.style.transition = ''; row.classList.remove('swiping'); }, 260);
+  };
+  app.addEventListener('pointerdown', e=>{
+    if(e.pointerType !== 'touch' || sw) return;
+    const row = e.target.closest('.unit-row');
+    if(!row || e.target.closest('textarea, select, .tpl-chips')) return;
+    sw = {row, x:e.clientX, y:e.clientY, id:e.pointerId, active:false, dx:0};
+  }, {passive:true});
+  app.addEventListener('pointermove', e=>{
+    if(!sw || e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if(!sw.active){
+      if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ sw = null; return; }
+      if(Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy)*1.4) return;
+      sw.active = true;
+      const row = sw.row;
+      if(document.activeElement && row.contains(document.activeElement)) document.activeElement.blur();
+      try{ row.setPointerCapture(e.pointerId); }catch(err){}
+      const parent = row.parentElement;
+      if(getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+      const bg = document.createElement('div');
+      bg.className = 'swipe-bg';
+      bg.style.cssText = `top:${row.offsetTop}px;left:${row.offsetLeft}px;width:${row.offsetWidth}px;height:${row.offsetHeight}px;`;
+      const cat = row.dataset.cat;
+      const canDone = cat !== 'gewicht';
+      bg.innerHTML = `<span class="sw-done">${canDone ? '✓ ' + t('swipeDoneLbl') : ''}</span><span class="sw-del">${t('swipeDelLbl')} 🗑</span>`;
+      parent.insertBefore(bg, row);
+      row.classList.add('swiping');
+      sw.canDone = canDone;
+    }
+    let d = dx;
+    if(d > 0 && !sw.canDone) d = d * 0.25;
+    sw.dx = d;
+    sw.row.style.transform = `translateX(${d}px)`;
+    const bg = sw.row.previousElementSibling;
+    if(bg && bg.classList.contains('swipe-bg')){
+      const th = Math.min(110, sw.row.offsetWidth * 0.3);
+      bg.classList.toggle('dir-done', d > 0); bg.classList.toggle('dir-del', d < 0);
+      bg.classList.toggle('armed', Math.abs(d) >= th);
+    }
+  }, {passive:true});
+  const end = e=>{
+    if(!sw || e.pointerId !== sw.id) return;
+    const s = sw; sw = null;
+    if(!s.active) return;
+    suppressClick = true; setTimeout(()=>{ suppressClick = false; }, 350);
+    const row = s.row, th = Math.min(110, row.offsetWidth * 0.3);
+    const cat = row.dataset.cat, week = row.dataset.week, id = row.dataset.id;
+    if(e.type !== 'pointercancel' && s.dx <= -th){
+      row.style.transition = 'transform .2s ease-in, opacity .2s';
+      row.style.transform = 'translateX(-110%)'; row.style.opacity = '0';
+      setTimeout(()=>removeUnit(cat, week, id), 180);
+      return;
+    }
+    if(e.type !== 'pointercancel' && s.canDone && s.dx >= th){
+      reset(row, true);
+      setTimeout(()=>swipeToggleDone(cat, week, id), 120);
+      return;
+    }
+    reset(row, true);
+  };
+  app.addEventListener('pointerup', end);
+  app.addEventListener('pointercancel', end);
+  app.addEventListener('click', e=>{ if(suppressClick && e.target.closest('.unit-row')){ e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 
 // ---------------- Tabs, scrolling, jump button ----------------
 let activeTab = 'uebersicht';
@@ -3006,11 +3302,18 @@ document.getElementById('app').addEventListener('click', e=>{
       const startSel = formEl.querySelector('.bulk-startweek');
       const endSel = formEl.querySelector('.bulk-endweek');
       if(startSel && endSel){
-        const startW = parseInt(startSel.value,10);
+        // default: start with next week
+        const cur = getCurrentWeekIndex();
+        const startWk = weeks[Math.min(cur+1, weeks.length-1)];
+        startSel.value = startWk.w;
+        const startW = startWk.w;
         const endOption = weeks.find(w=>w.w === startW+3) || weeks[weeks.length-1];
         endSel.value = endOption.w;
+        const countInput = formEl.querySelector('.bulk-count');
+        if(countInput) countInput.value = endOption.w - startW + 1;
       }
     }
+    updateBulkPreview(formEl);
     return;
   }
   const bulkCancel = e.target.closest('.bulk-cancel');
@@ -3049,6 +3352,7 @@ document.getElementById('app').addEventListener('click', e=>{
   if(tab){ switchTab(tab.dataset.tab); return; }
 });
 document.getElementById('app').addEventListener('input', e=>{
+  if(e.target.classList.contains('bulk-count')) updateBulkPreview(e.target.closest('.bulk-form'));
   if(!SUPPORTS_FIELD_SIZING && e.target.classList.contains('u-note') && e.target.tagName==='TEXTAREA'){
     e.target.style.height = 'auto';
     e.target.style.height = e.target.scrollHeight + 'px';
@@ -3079,8 +3383,10 @@ document.getElementById('app').addEventListener('change', e=>{
         countInput.value = end - start + 1;
       }
     }
+    updateBulkPreview(formEl);
     return;
   }
+  if(e.target.classList.contains('bulk-biweekly')){ updateBulkPreview(e.target.closest('.bulk-form')); return; }
   if(e.target.classList.contains('bulk-wd')){
     const formEl = e.target.closest('.bulk-form');
     const cat = formEl.dataset.cat;
@@ -3623,6 +3929,13 @@ document.getElementById('backupRestoreInput').addEventListener('change', async e
     const parsed = JSON.parse(await file.text());
     if(!parsed || typeof parsed !== 'object' || !parsed.units) throw new Error('invalid');
     if(!confirm(t('backupConfirm'))) return;
+    const now = Date.now();
+    forEachUnit(parsed, (cat, w, u)=>{ u.mod = now; });
+    parsed.deleted = {};
+    parsed.mods = Object.fromEntries(META_KEYS.map(k=>[k, now]));
+    // entries that exist now but not in the backup count as deleted
+    forEachUnit(state, (cat, w, u)=>{ parsed.deleted[cat+'|'+u.id] = now; });
+    forEachUnit(parsed, (cat, w, u)=>{ delete parsed.deleted[cat+'|'+u.id]; });
     adoptState(parsed, false);
     closeSheet();
     showToast('✓ ' + t('backupRestored'));
@@ -3641,7 +3954,10 @@ autoSyncToggle.addEventListener('change', ()=>{
 loadState();
 if(getSyncToken() && getSyncGistId()){
   // auto-sync only starts after the startup check, so an outdated local copy never overwrites newer data in the Gist
-  pullFromGist(true).finally(()=>{ syncReady = true; });
+  pullFromGist(true).finally(()=>{
+    syncReady = true;
+    if(needsPushAfterPull){ needsPushAfterPull = false; scheduleAutoPush(); }
+  });
 } else {
   syncReady = true;
 }
