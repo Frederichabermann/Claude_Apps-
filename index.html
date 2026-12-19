@@ -152,8 +152,10 @@
       radial-gradient(110% 120% at 0% 100%, color-mix(in srgb,var(--flex) 30%,transparent), transparent 58%),
       radial-gradient(80% 80% at 60% 120%, color-mix(in srgb,var(--kraft) 22%,transparent), transparent 60%),
       var(--surface);}
-  .hero-bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;opacity:0;transform:scale(1.04);transition:opacity .5s,transform 1.2s var(--ease);}
-  .hero.has-image .hero-bg{opacity:1;transform:none;}
+  .hero-bg{position:absolute;inset:0;z-index:-2;overflow:hidden;opacity:0;transition:opacity .5s;}
+  .hero-bg::after,.crop-dim{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dim,0));pointer-events:none;}
+  .hero-bg img,.crop-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none;}
+  .hero.has-image .hero-bg{opacity:1;}
   .hero.has-image::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.28) 40%,rgba(0,0,0,.82) 100%);}
   .hero.has-image{color:#fff;--text:#fff;--text-dim:rgba(255,255,255,.78);--surface-3:rgba(255,255,255,.2);}
   .hero-cam{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
@@ -175,6 +177,28 @@
   .ring{display:block;}
   .ring-track{stroke:var(--surface-3);}
   .ring-val{stroke:var(--c);transition:stroke-dashoffset .9s var(--ease);}
+
+  /* ---------- Image editor ---------- */
+  .sheet.image-sheet{z-index:110;}
+  #imgBackdrop{z-index:105;}
+  .crop-frame{position:relative;width:100%;aspect-ratio:var(--ratio,1.7);border-radius:20px;overflow:hidden;background:var(--surface-3);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin-bottom:6px;}
+  .crop-frame.dragging{cursor:grabbing;}
+  .crop-frame::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.55) 100%);}
+  .crop-grid{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;background:
+    linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
+    linear-gradient(180deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px));}
+  .crop-frame.dragging .crop-grid{opacity:1;}
+  .crop-hint{text-align:center;font-size:12px;color:var(--text-faint);margin:6px 0 14px;}
+  .slider-row{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:500;}
+  .slider-row output{font-size:12.5px;color:var(--text-dim);text-align:right;font-variant-numeric:tabular-nums;}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--surface-3);}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--surface-3);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--text);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--text);border:3px solid var(--surface);}
+  .img-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .img-actions .btn-primary{flex:1 1 100%;}
+  .img-actions .btn:not(.btn-primary){flex:1 1 0;}
 
   /* ---------- Season track ---------- */
   .season{padding:16px 16px 14px;margin-top:12px;}
@@ -505,7 +529,7 @@
   <!-- ================= Übersicht ================= -->
   <section class="panel active" id="panel-uebersicht">
     <div class="hero" id="hero">
-      <div class="hero-bg" id="heroBg"></div>
+      <div class="hero-bg" id="heroBg"><img id="heroImg" alt=""></div>
       <button class="hero-cam" id="headerImageBox" data-i18n-title="headerImageChange" title="Bild wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
       <div class="hero-content">
         <div class="hero-eyebrow" id="heroEyebrow"></div>
@@ -722,6 +746,7 @@
     <div class="setting-row"><span data-i18n="theme">Design</span><button class="btn btn-sm" id="themeToggle">☀️ Tagmodus</button></div>
     <div class="setting-row"><span data-i18n="headerImage">Titelbild</span>
       <div class="row-actions">
+        <button class="btn btn-sm" id="headerImageEdit" data-i18n="headerImageEdit" hidden>Anpassen</button>
         <button class="btn btn-sm" id="headerImageChange" data-i18n="headerImageChange">Bild wählen</button>
         <button class="btn btn-sm btn-danger" id="headerImageRemove" data-i18n="headerImageRemove" hidden>Bild entfernen</button>
       </div>
@@ -752,6 +777,28 @@
   </div>
 
   <p class="footer-note" data-i18n="footer"></p>
+</aside>
+
+<!-- ================= Titelbild-Editor ================= -->
+<div class="sheet-backdrop" id="imgBackdrop"></div>
+<aside class="sheet image-sheet" id="imageSheet" role="dialog" aria-modal="true" aria-labelledby="imgSheetTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="imgSheetTitle" data-i18n="imgEditTitle">Titelbild anpassen</h2>
+    <button class="icon-btn" id="imgSheetClose" aria-label="OK"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="crop-frame" id="cropFrame"><img id="cropImg" alt=""><div class="crop-dim" id="cropDimLayer"></div><div class="crop-grid"></div></div>
+  <div class="crop-hint" data-i18n="imgDragHint">Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen</div>
+  <div class="setting-group">
+    <label class="slider-row"><span data-i18n="zoom">Zoom</span><input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1"><output id="cropZoomOut">1,0×</output></label>
+    <label class="slider-row"><span data-i18n="darken">Abdunkeln</span><input type="range" id="cropDim" min="0" max="0.7" step="0.01" value="0"><output id="cropDimOut">0 %</output></label>
+  </div>
+  <div class="img-actions">
+    <button class="btn btn-primary" id="imgDone" data-i18n="done">Fertig</button>
+    <button class="btn btn-sm" id="imgOther" data-i18n="otherImage">Anderes Bild</button>
+    <button class="btn btn-sm" id="imgReset" data-i18n="reset">Zurücksetzen</button>
+    <button class="btn btn-sm btn-danger" id="imgRemove" data-i18n="headerImageRemove">Bild entfernen</button>
+  </div>
 </aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction"></button></div>
@@ -931,6 +978,8 @@ const I18N = {
     addTo: 'Hinzufügen', jumpNow: 'Aktuelle Woche', einheitShort: 'Einheit',
     weekOf: 'Woche {w} von {n}', syncOk: 'Synchronisiert',
     removed: 'Einheit entfernt', undo: 'Rückgängig',
+    imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
+    zoom: 'Zoom', darken: 'Abdunkeln', done: 'Fertig', reset: 'Zurücksetzen', otherImage: 'Anderes Bild', headerImageEdit: 'Anpassen',
   },
   en: {
     loading: 'Loading training data …',
@@ -1064,6 +1113,8 @@ const I18N = {
     addTo: 'Add', jumpNow: 'Current week', einheitShort: 'Session',
     weekOf: 'Week {w} of {n}', syncOk: 'Synced',
     removed: 'Session removed', undo: 'Undo',
+    imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
+    zoom: 'Zoom', darken: 'Darken', done: 'Done', reset: 'Reset', otherImage: 'Other photo', headerImageEdit: 'Adjust',
   }
 };
 function t(key, vars){
@@ -2741,7 +2792,7 @@ function resizeImageFile(file){
       const img = new Image();
       img.onerror = ()=>reject(new Error('decode failed'));
       img.onload = ()=>{
-        const maxDim = 900;
+        const maxDim = 1600;
         let w = img.width, h = img.height;
         if(w > maxDim || h > maxDim){
           if(w >= h){ h = Math.round(h * maxDim / w); w = maxDim; }
@@ -2750,24 +2801,34 @@ function resizeImageFile(file){
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
 }
+const CROP_DEFAULT = {x:50, y:50, zoom:1, dim:0};
+function getCrop(){ return Object.assign({}, CROP_DEFAULT, state.headerImageCrop || {}); }
+function applyCropTo(img, dimEl, c){
+  img.style.objectPosition = `${c.x}% ${c.y}%`;
+  img.style.transformOrigin = `${c.x}% ${c.y}%`;
+  img.style.transform = `scale(${c.zoom})`;
+  dimEl.style.setProperty('--dim', c.dim);
+}
 function showHeaderImage(dataUrl){
   const hero = document.getElementById('hero');
-  const bg = document.getElementById('heroBg');
+  const img = document.getElementById('heroImg');
   if(dataUrl){
-    bg.style.backgroundImage = `url("${dataUrl}")`;
+    if(img.getAttribute('src') !== dataUrl) img.src = dataUrl;
+    applyCropTo(img, document.getElementById('heroBg'), getCrop());
     hero.classList.add('has-image');
   } else {
-    bg.style.backgroundImage = '';
+    img.removeAttribute('src');
     hero.classList.remove('has-image');
   }
   document.getElementById('headerImageRemove').hidden = !dataUrl;
+  document.getElementById('headerImageEdit').hidden = !dataUrl;
 }
 function loadHeaderImage(){
   // one-time migration from the old separate localStorage key into state.headerImage
@@ -2780,21 +2841,127 @@ function loadHeaderImage(){
   showHeaderImage(state.headerImage || null);
 }
 function pickHeaderImage(){ document.getElementById('headerImageInput').click(); }
-document.getElementById('headerImageBox').addEventListener('click', pickHeaderImage);
+document.getElementById('headerImageBox').addEventListener('click', ()=>{ if(state.headerImage) openImageEditor(); else pickHeaderImage(); });
 document.getElementById('headerImageChange').addEventListener('click', pickHeaderImage);
-document.getElementById('headerImageRemove').addEventListener('click', ()=>{
+document.getElementById('headerImageEdit').addEventListener('click', ()=>openImageEditor());
+function removeHeaderImage(){
   delete state.headerImage;
+  delete state.headerImageCrop;
   saveState();
   showHeaderImage(null);
-});
+}
+document.getElementById('headerImageRemove').addEventListener('click', removeHeaderImage);
+
+// ---------------- Header image editor (position / zoom / darken) ----------------
+let cropEdit = null;
+function cropFrameRatio(){
+  const hero = document.getElementById('hero');
+  if(hero.offsetWidth && hero.offsetHeight) return hero.offsetWidth / hero.offsetHeight;
+  return window.innerWidth >= 900 ? 4.2 : 1.65;
+}
+function renderCropEditor(){
+  const c = cropEdit;
+  applyCropTo(document.getElementById('cropImg'), document.getElementById('cropDimLayer'), c);
+  document.getElementById('cropZoom').value = c.zoom;
+  document.getElementById('cropDim').value = c.dim;
+  document.getElementById('cropZoomOut').textContent = c.zoom.toFixed(1).replace('.', currentLang==='de'?',':'.') + '×';
+  document.getElementById('cropDimOut').textContent = Math.round(c.dim/0.7*100) + ' %';
+  // live preview on the hero card
+  applyCropTo(document.getElementById('heroImg'), document.getElementById('heroBg'), c);
+}
+function openImageEditor(){
+  if(!state.headerImage) return;
+  closeSheet();
+  cropEdit = getCrop();
+  const frame = document.getElementById('cropFrame');
+  frame.style.setProperty('--ratio', cropFrameRatio().toFixed(3));
+  document.getElementById('cropImg').src = state.headerImage;
+  renderCropEditor();
+  document.getElementById('imageSheet').classList.add('open');
+  document.getElementById('imgBackdrop').classList.add('open');
+  document.body.classList.add('sheet-open');
+}
+function closeImageEditor(save){
+  if(!document.getElementById('imageSheet').classList.contains('open')) return;
+  if(save !== false && cropEdit){ state.headerImageCrop = cropEdit; saveState(); }
+  cropEdit = null;
+  showHeaderImage(state.headerImage || null);
+  document.getElementById('imageSheet').classList.remove('open');
+  document.getElementById('imgBackdrop').classList.remove('open');
+  document.body.classList.remove('sheet-open');
+}
+function cropOverflow(){
+  const frame = document.getElementById('cropFrame'), img = document.getElementById('cropImg');
+  const fw = frame.clientWidth, fh = frame.clientHeight;
+  const iw = img.naturalWidth || fw, ih = img.naturalHeight || fh;
+  const base = Math.max(fw/iw, fh/ih);
+  return {x: iw*base*cropEdit.zoom - fw, y: ih*base*cropEdit.zoom - fh};
+}
+function moveCrop(dx, dy){
+  const o = cropOverflow();
+  if(o.x > 0.5) cropEdit.x = Math.max(0, Math.min(100, cropEdit.x - dx/o.x*100));
+  if(o.y > 0.5) cropEdit.y = Math.max(0, Math.min(100, cropEdit.y - dy/o.y*100));
+}
+function setCropZoom(z){ cropEdit.zoom = Math.max(1, Math.min(3, z)); }
+(function initCropGestures(){
+  const frame = document.getElementById('cropFrame');
+  const pts = new Map();
+  let last = null, pinchStart = null;
+  const center = () => { const a=[...pts.values()]; return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2}; };
+  const dist = () => { const a=[...pts.values()]; return Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y); };
+  frame.addEventListener('pointerdown', e=>{
+    if(!cropEdit) return;
+    frame.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    frame.classList.add('dragging');
+    if(pts.size === 2){ pinchStart = {d:dist(), z:cropEdit.zoom}; last = center(); }
+    else last = {x:e.clientX, y:e.clientY};
+  });
+  frame.addEventListener('pointermove', e=>{
+    if(!cropEdit || !pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pts.size >= 2 && pinchStart){
+      setCropZoom(pinchStart.z * dist()/pinchStart.d);
+      const c = center(); moveCrop(c.x-last.x, c.y-last.y); last = c;
+    } else if(pts.size === 1){
+      moveCrop(e.clientX-last.x, e.clientY-last.y); last = {x:e.clientX, y:e.clientY};
+    }
+    renderCropEditor();
+  });
+  const end = e=>{
+    pts.delete(e.pointerId);
+    if(pts.size < 2) pinchStart = null;
+    if(pts.size === 1){ const p=[...pts.values()][0]; last = {x:p.x, y:p.y}; }
+    if(!pts.size) frame.classList.remove('dragging');
+  };
+  frame.addEventListener('pointerup', end);
+  frame.addEventListener('pointercancel', end);
+  frame.addEventListener('wheel', e=>{
+    if(!cropEdit) return;
+    e.preventDefault();
+    setCropZoom(cropEdit.zoom * (e.deltaY < 0 ? 1.06 : 1/1.06));
+    renderCropEditor();
+  }, {passive:false});
+})();
+document.getElementById('cropZoom').addEventListener('input', e=>{ if(!cropEdit) return; setCropZoom(parseFloat(e.target.value)); renderCropEditor(); });
+document.getElementById('cropDim').addEventListener('input', e=>{ if(!cropEdit) return; cropEdit.dim = parseFloat(e.target.value); renderCropEditor(); });
+document.getElementById('imgReset').addEventListener('click', ()=>{ if(!cropEdit) return; cropEdit = Object.assign({}, CROP_DEFAULT); renderCropEditor(); });
+document.getElementById('imgDone').addEventListener('click', ()=>closeImageEditor(true));
+document.getElementById('imgSheetClose').addEventListener('click', ()=>closeImageEditor(true));
+document.getElementById('imgBackdrop').addEventListener('click', ()=>closeImageEditor(true));
+document.getElementById('imgOther').addEventListener('click', pickHeaderImage);
+document.getElementById('imgRemove').addEventListener('click', ()=>{ closeImageEditor(false); removeHeaderImage(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeImageEditor(true); });
 document.getElementById('headerImageInput').addEventListener('change', async (e)=>{
   const file = e.target.files[0];
   if(!file) return;
   try{
     const dataUrl = await resizeImageFile(file);
     state.headerImage = dataUrl;
+    state.headerImageCrop = Object.assign({}, CROP_DEFAULT);
     saveState();
     showHeaderImage(dataUrl);
+    openImageEditor();
   }catch(err){
     console.error('Bild konnte nicht gespeichert werden', err);
   }
