@@ -268,6 +268,27 @@
   /* ---------- Spotlight ---------- */
   .spotlight{padding:12px;}
   .spotlight-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-dim);margin:2px 2px 12px;}
+  .week-copy{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-dim);display:inline-grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:transform .1s,color .15s;}
+  .week-copy svg{width:16px;height:16px;}
+  .week-copy:active{transform:scale(.92);}
+  .week-copy:hover{color:var(--text);}
+  .spot-copy{width:100%;height:42px;margin-top:12px;border-radius:12px;gap:8px;color:var(--text);display:flex;}
+  .copy-sub{color:var(--text-dim);font-size:13px;margin:-8px 0 16px;}
+  .copy-cats{display:flex;flex-wrap:wrap;gap:8px;}
+  .copy-cat{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;font-weight:600;cursor:pointer;user-select:none;}
+  .copy-cat input{position:absolute;opacity:0;pointer-events:none;}
+  .copy-cat svg{width:16px;height:16px;color:var(--c);}
+  .copy-cat small{color:var(--text-faint);font-weight:600;}
+  .copy-cat:has(input:checked){background:color-mix(in srgb,var(--c) 18%,var(--surface));border-color:var(--c);}
+  .copy-cat:has(input:disabled){opacity:.45;cursor:default;}
+  .copy-mode{display:flex;gap:6px;}
+  .copy-mode button{flex:1;height:38px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-dim);font-weight:600;font-size:13px;cursor:pointer;}
+  .copy-mode button.active{background:var(--text);color:var(--bg);border-color:var(--text);}
+  .copy-preview{font-size:13px;line-height:1.55;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:14px 0 6px;}
+  .copy-preview small{display:block;color:var(--text-dim);margin-top:4px;}
+  .copy-actions{display:flex;gap:8px;margin-top:14px;}
+  .copy-actions .btn{flex:1;height:46px;}
+  #copyBackdrop{z-index:95;}
   .spot-add-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-2);}
   .spot-add-chips{display:flex;gap:6px;flex-wrap:wrap;}
   .spot-add{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 10px 0 8px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);cursor:pointer;transition:transform .1s;}
@@ -922,6 +943,33 @@
 </aside>
 
 <!-- ================= Titelbild-Editor ================= -->
+<div class="sheet-backdrop" id="copyBackdrop"></div>
+<aside class="sheet" id="copySheet" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="copyTitle" data-i18n="copyWeek">Woche kopieren</h2>
+    <button class="icon-btn" id="copyClose" aria-label="✕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="copy-sub" id="copySub"></div>
+  <div class="group-title" data-i18n="copyTarget">Ziel</div>
+  <div class="setting-group">
+    <label class="pf-field"><span data-i18n="copyToWeek">In Woche</span><select class="inp" id="copyTarget"></select></label>
+    <label class="pf-field"><span data-i18n="copyRepeat">Wie viele Wochen nacheinander</span><input class="inp" id="copyCount" type="number" min="1" value="1" inputmode="numeric"></label>
+  </div>
+  <div class="group-title" data-i18n="copyWhat">Was</div>
+  <div class="setting-group">
+    <div class="pf-field"><div class="copy-cats" id="copyCats"></div></div>
+    <div class="pf-field"><span data-i18n="copyExisting">Vorhandene Einheiten im Ziel</span>
+      <div class="copy-mode" id="copyMode"><button data-m="replace" class="active" data-i18n="copyReplace">Ersetzen</button><button data-m="add" data-i18n="copyAdd">Ergänzen</button></div>
+    </div>
+  </div>
+  <div class="copy-preview" id="copyPreview"></div>
+  <div class="copy-actions">
+    <button class="btn" id="copyCancel" data-i18n="abbrechen">Abbrechen</button>
+    <button class="btn btn-primary" id="copyGo" data-i18n="copyDo">Kopieren</button>
+  </div>
+</aside>
+
 <div class="sheet-backdrop" id="profileBackdrop"></div>
 <aside class="sheet" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
   <div class="sheet-handle"></div>
@@ -1166,6 +1214,13 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    copyWeek: 'Woche kopieren', copyTarget: 'Ziel', copyToWeek: 'In Woche', copyRepeat: 'Wie viele Wochen nacheinander', copyWhat: 'Was',
+    copyExisting: 'Vorhandene Einheiten im Ziel', copyReplace: 'Ersetzen', copyAdd: 'Ergänzen', copyDo: 'Kopieren',
+    copySub: 'Von <b>W{w}</b> · {d1} – {d2}',
+    copyPreview: '→ <b>{n} Einheiten</b> nach <b>{range}</b>', copyPreviewMulti: '→ je <b>{n} Einheiten</b> nach <b>{range}</b> ({k} Wochen)',
+    copyWillReplace: '{m} vorhandene Einheiten dort werden ersetzt.', copyWillKeep: 'Vorhandene Einheiten bleiben erhalten.',
+    copyResetNote: 'Notizen und Ziel-km werden übernommen, „erledigt“ wird zurückgesetzt.',
+    copyNothing: 'Keine Einheiten ausgewählt.', copyDone: '{n} Einheiten nach {range} kopiert',
     bulkFilledUntil: '{cat}: Einheiten vorhanden bis <b>W{w}</b> ({d})', bulkFilledNone: '{cat}: noch keine Einheiten vorhanden',
     bulkPlanUntil: 'Plan reicht bis <b>W{w}</b> ({d})',
     bulkPreviewInsert: '→ Neu angelegt: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} Wochen)',
@@ -1321,6 +1376,13 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    copyWeek: 'Copy week', copyTarget: 'Target', copyToWeek: 'To week', copyRepeat: 'How many weeks in a row', copyWhat: 'What',
+    copyExisting: 'Existing entries in target', copyReplace: 'Replace', copyAdd: 'Add', copyDo: 'Copy',
+    copySub: 'From <b>W{w}</b> · {d1} – {d2}',
+    copyPreview: '→ <b>{n} entries</b> to <b>{range}</b>', copyPreviewMulti: '→ <b>{n} entries</b> each to <b>{range}</b> ({k} weeks)',
+    copyWillReplace: '{m} existing entries there will be replaced.', copyWillKeep: 'Existing entries are kept.',
+    copyResetNote: 'Notes and target km are copied, “done” is reset.',
+    copyNothing: 'No entries selected.', copyDone: '{n} entries copied to {range}',
     bulkFilledUntil: '{cat}: entries exist up to <b>W{w}</b> ({d})', bulkFilledNone: '{cat}: no entries yet',
     bulkPlanUntil: 'Plan runs until <b>W{w}</b> ({d})',
     bulkPreviewInsert: '→ Will be created: <b>W{from} – W{to}</b> · {d1} – {d2} ({n} weeks)',
@@ -2222,6 +2284,7 @@ function renderCategory(cat, currentIdx, rowFn){
           <div class="week-tags">${isCur?`<span class="now-tag">${t('aktuell')}</span>`:''}</div>
         </div>
         ${sorted.length?`<div class="week-progress"><span>${done}/${sorted.length}</span><div class="mini-bar"><div style="width:${pct}%"></div></div></div>`:''}
+        ${sorted.length?`<button class="week-copy" data-cat="${cat}" data-week="${wk.w}" aria-label="${t('copyWeek')}" title="${t('copyWeek')}">${ICON_COPY}</button>`:''}
         <button class="u-add" data-cat="${cat}" data-week="${wk.w}" aria-label="${t('addEinheit')}">${ICON.plus}<span>${t('einheitShort')}</span></button>
       </div>
       <div class="unit-list">${sorted.length ? sorted.map(u=>rowFn(wk,u)).join('') : `<div class="empty-hint">${t('keineEinheiten')}</div>`}</div>
@@ -2408,7 +2471,7 @@ function renderSpotlight(currentIdx){
     <div class="spot-add-row">
       <span class="date-input-label">${t('addTo')}</span>
       <div class="spot-add-chips">` + ALL_CATS.map(c=>`<button class="u-add spot-add" data-cat="${c}" data-week="${wk.w}" title="${t('tab'+capCat(c))}" aria-label="${t('addEinheit')} – ${t('tab'+capCat(c))}">${ICON.plus}${CATEGORY_ICON_SVG[c]}</button>`).join('') + `</div>
-    </div>`;
+    </div>` + (items.length ? `<button class="btn btn-sm spot-copy week-copy" data-week="${wk.w}">${ICON_COPY}<span>${t('copyWeek')}</span></button>` : '');
 }
 
 // ---------------- Season track ----------------
@@ -3024,6 +3087,104 @@ function setGaenge(cat, week, id, val){
   updateUnit(cat,week,id,patch);
 }
 
+// ---------------- Copy week ----------------
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>';
+let copyCtx = null;
+function copiedUnit(cat, u, date){
+  const base = {id:uid(), date, note:u.note||''};
+  if(cat==='lauf') return Object.assign(base, {planKm:u.planKm??'', actualKm:'', doneDate:''});
+  if(cat==='kraft' || cat==='flex') return Object.assign(base, {done:false, doneDate:''});
+  if(cat==='sauna') return Object.assign(base, {gaenge:'0', doneDate:''});
+  return Object.assign(base, {gewicht:'', doneDate:''});
+}
+function copyTargets(){
+  const start = parseInt(document.getElementById('copyTarget').value, 10);
+  const count = Math.max(1, parseInt(document.getElementById('copyCount').value, 10) || 1);
+  return weeks.filter(wk=>wk.w >= start).slice(0, count);
+}
+function copySelectedCats(){ return Array.from(document.querySelectorAll('#copyCats input:checked')).map(i=>i.value); }
+function weekRangeLabel(ts){
+  if(!ts.length) return '';
+  const a = ts[0], b = ts[ts.length-1];
+  return ts.length===1 ? `W${a.w} (${fmtDM(a.mo)} – ${fmtDM(a.so)})` : `W${a.w} – W${b.w} (${fmtDM(a.mo)} – ${fmt(b.so)})`;
+}
+function updateCopyPreview(){
+  if(!copyCtx) return;
+  const cats = copySelectedCats(), ts = copyTargets();
+  const n = cats.reduce((sum,c)=>sum + (state.units[c][copyCtx.week]||[]).length, 0);
+  const el = document.getElementById('copyPreview');
+  document.getElementById('copyGo').disabled = !n || !ts.length;
+  if(!n || !ts.length){ el.innerHTML = t('copyNothing'); return; }
+  const existing = ts.reduce((sum,wk)=>sum + cats.reduce((s2,c)=>s2 + (state.units[c][wk.w]||[]).length, 0), 0);
+  const range = weekRangeLabel(ts);
+  el.innerHTML = (ts.length===1 ? t('copyPreview',{n, range}) : t('copyPreviewMulti',{n, range, k:ts.length})) +
+    `<small>${copyCtx.mode==='replace' ? (existing ? t('copyWillReplace',{m:existing}) : t('copyWillKeep')) : t('copyWillKeep')} ${t('copyResetNote')}</small>`;
+}
+function openCopySheet(week, onlyCat){
+  const wk = weeks.find(w=>String(w.w)===String(week));
+  if(!wk) return;
+  copyCtx = {week: wk.w, mode:'replace'};
+  document.getElementById('copySub').innerHTML = t('copySub',{w:wk.w, d1:fmt(wk.mo), d2:fmt(wk.so)});
+  const sel = document.getElementById('copyTarget');
+  sel.innerHTML = weeks.filter(w=>w.w!==wk.w).map(w=>`<option value="${w.w}">W${w.w} · ${fmt(w.mo)} – ${fmtDM(w.so)}</option>`).join('');
+  const next = weeks.find(w=>w.w===wk.w+1) || weeks.find(w=>w.w!==wk.w);
+  sel.value = next.w;
+  document.getElementById('copyCount').value = 1;
+  document.getElementById('copyCats').innerHTML = ALL_CATS.map(c=>{
+    const n = (state.units[c][wk.w]||[]).length;
+    const checked = onlyCat ? c===onlyCat : (n && c!=='gewicht');
+    return `<label class="copy-cat" data-cat="${c}"><input type="checkbox" value="${c}" ${checked&&n?'checked':''} ${n?'':'disabled'}>${CATEGORY_ICON_SVG[c]}${t('nav'+capCat(c))} <small>${n}</small></label>`;
+  }).join('');
+  document.querySelectorAll('#copyMode button').forEach(b=>b.classList.toggle('active', b.dataset.m==='replace'));
+  updateCopyPreview();
+  document.getElementById('copySheet').classList.add('open');
+  document.getElementById('copyBackdrop').classList.add('open');
+  document.body.classList.add('sheet-open');
+}
+function closeCopySheet(){
+  document.getElementById('copySheet').classList.remove('open');
+  document.getElementById('copyBackdrop').classList.remove('open');
+  document.body.classList.remove('sheet-open');
+  copyCtx = null;
+}
+function doCopyWeek(){
+  if(!copyCtx) return;
+  const cats = copySelectedCats(), ts = copyTargets(), src = weeks.find(w=>w.w===copyCtx.week);
+  if(!cats.length || !ts.length) return;
+  const backup = {};
+  let n = 0;
+  ts.forEach(wk=>{
+    const shift = Math.round((new Date(wk.mo+'T00:00:00Z') - new Date(src.mo+'T00:00:00Z')) / 86400000);
+    cats.forEach(c=>{
+      backup[c+'|'+wk.w] = JSON.parse(JSON.stringify(state.units[c][wk.w] || []));
+      const copies = (state.units[c][src.w]||[]).map(u=>copiedUnit(c, u, addDays(u.date || src.mo, shift)));
+      state.units[c][wk.w] = (copyCtx.mode==='replace' ? [] : (state.units[c][wk.w]||[])).concat(copies);
+      n += copies.length;
+    });
+  });
+  const range = weekRangeLabel(ts);
+  closeCopySheet();
+  saveState(); renderAll(); haptic(12);
+  showToast('✓ ' + t('copyDone',{n, range}), {duration:6000, action:t('undo'), onAction:()=>{
+    Object.entries(backup).forEach(([k, arr])=>{ const [c, w] = k.split('|'); state.units[c][w] = arr; });
+    saveState(); renderAll();
+  }});
+}
+document.getElementById('copyClose').addEventListener('click', closeCopySheet);
+document.getElementById('copyCancel').addEventListener('click', closeCopySheet);
+document.getElementById('copyBackdrop').addEventListener('click', closeCopySheet);
+document.getElementById('copyGo').addEventListener('click', doCopyWeek);
+document.getElementById('copyTarget').addEventListener('change', updateCopyPreview);
+document.getElementById('copyCount').addEventListener('input', updateCopyPreview);
+document.getElementById('copyCats').addEventListener('change', updateCopyPreview);
+document.getElementById('copyMode').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || !copyCtx) return;
+  copyCtx.mode = b.dataset.m;
+  document.querySelectorAll('#copyMode button').forEach(x=>x.classList.toggle('active', x===b));
+  updateCopyPreview();
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && copyCtx) closeCopySheet(); });
+
 // ---------------- Swipe gestures on entries (touch) ----------------
 // right = done / not done, left = delete (with undo)
 function swipeToggleDone(cat, week, id){
@@ -3257,6 +3418,8 @@ document.getElementById('app').addEventListener('click', e=>{
     if(u && u.done){ flashUnit(row.dataset.id); haptic(12); }
     return;
   }
+  const copyBtn = e.target.closest('.week-copy');
+  if(copyBtn){ openCopySheet(copyBtn.dataset.week, copyBtn.dataset.cat); return; }
   const bulkChip = e.target.closest('.bulk-tpl-chip');
   if(bulkChip){ applyBulkTemplate(bulkChip); return; }
   const tplChip = e.target.closest('.tpl-chip');
