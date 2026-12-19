@@ -3162,10 +3162,10 @@ function calcAge(birth){
   return a >= 0 && a < 130 ? a : null;
 }
 function weightEntries(){
-  const list = [];
+  const list = [], today = todayISO();
   Object.values(state.units.gewicht||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!isUnitDone('gewicht',u)) return;
-    const d = u.doneDate || u.date; if(d) list.push({d, v:parseFloat(String(u.gewicht).replace(',','.'))});
+    const d = u.doneDate || u.date; if(d && d <= today) list.push({d, v:parseFloat(String(u.gewicht).replace(',','.'))});
   }));
   return list.filter(x=>!isNaN(x.v)).sort((a,b)=>b.d.localeCompare(a.d));
 }
