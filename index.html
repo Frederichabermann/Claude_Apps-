@@ -90,6 +90,36 @@
   .brand{display:flex;align-items:center;gap:11px;min-width:0;}
   .brand-mark{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;background:conic-gradient(from 210deg,var(--lauf),var(--sauna),var(--kraft),var(--gewicht),var(--flex),var(--lauf));box-shadow:0 6px 18px -6px color-mix(in srgb,var(--lauf) 60%,transparent);}
   .brand-mark svg{width:20px;height:20px;}
+  button.brand-mark{border:0;padding:0;cursor:pointer;overflow:hidden;font:700 15px 'Space Grotesk',sans-serif;transition:transform .15s;}
+  button.brand-mark:active{transform:scale(.94);}
+  .brand-mark.has-photo{border-radius:50%;background:var(--surface-3);box-shadow:0 0 0 2px var(--surface),0 0 0 4px color-mix(in srgb,var(--lauf) 55%,transparent);}
+  .brand-mark img{width:100%;height:100%;object-fit:cover;display:block;}
+  .brand-title{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;}
+  .brand-title > span{flex:none;}
+  .brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:0;cursor:pointer;font:600 15px 'Space Grotesk',sans-serif;color:transparent;background-image:linear-gradient(90deg,var(--lauf),var(--flex));-webkit-background-clip:text;background-clip:text;}
+  .bn-first{display:none;}
+  @media (max-width:480px){ .bn-full{display:none;} .bn-first{display:inline;} }
+  .profile-top{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+  .profile-avatar{width:92px;height:92px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:conic-gradient(from 210deg,var(--lauf),var(--sauna),var(--kraft),var(--gewicht),var(--flex),var(--lauf));color:#fff;font:700 32px 'Space Grotesk',sans-serif;border:0;padding:0;cursor:pointer;position:relative;}
+  .profile-avatar img{width:100%;height:100%;object-fit:cover;}
+  .profile-avatar .cam{position:absolute;right:4px;bottom:4px;width:28px;height:28px;border-radius:50%;background:var(--surface);color:var(--text);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+  .profile-avatar .cam svg{width:15px;height:15px;}
+  .profile-top-info{min-width:0;flex:1;}
+  .profile-top-info b{display:block;font:700 20px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .profile-top-info small{display:block;color:var(--text-dim);font-size:13px;margin-top:2px;}
+  .profile-top-info .row-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+  .pf-field{display:block;padding:10px 0;border-bottom:1px solid var(--line);}
+  .pf-field:last-child{border-bottom:0;}
+  .pf-field > span{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);margin-bottom:6px;}
+  .pf-field > span em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--text-dim);font-weight:600;}
+  .pf-field textarea.inp{resize:none;min-height:64px;line-height:1.45;}
+  .pf-weight-now{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;}
+  .pf-weight-now b{font:700 26px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;}
+  .pf-weight-now small{color:var(--text-dim);font-size:13px;}
+  .pf-weight-add{display:grid;grid-template-columns:1fr 1.25fr auto;gap:8px;align-items:center;}
+  .pf-weight-hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .pf-weight-hist span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--text-dim);font-variant-numeric:tabular-nums;}
+  .pf-weight-hist span b{color:var(--text);font-weight:600;}
   .brand-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;letter-spacing:-.01em;line-height:1.1;}
   .brand-sub{font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .topbar-actions{display:flex;gap:8px;}
@@ -188,6 +218,8 @@
   /* ---------- Image editor ---------- */
   .sheet.image-sheet{z-index:110;}
   #imgBackdrop{z-index:105;}
+  #profileBackdrop{z-index:95;}
+  .sheet#profileSheet{z-index:100;}
   .crop-frame{position:relative;width:min(100%, calc(50vh * var(--ratio,1.7)));margin:0 auto 6px;aspect-ratio:var(--ratio,1.7);border-radius:20px;overflow:hidden;background:var(--surface-3);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin-bottom:6px;}
   .crop-frame.dragging{cursor:grabbing;}
   .crop-frame::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.55) 100%);}
@@ -532,9 +564,9 @@
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+        <button class="brand-mark" id="profileBtn" data-i18n-title="profile" title="Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
         <div style="min-width:0;">
-          <div class="brand-title">Training Log</div>
+          <div class="brand-title"><span>Training Log</span><button class="brand-name" id="brandName" hidden></button></div>
           <div class="brand-sub"><span id="loadStatus" data-i18n="loading">Lade Trainingsdaten …</span> · <span class="daterange" id="dateRangeLabel">Juli 2026 – Juni 2027</span></div>
         </div>
       </div>
@@ -592,20 +624,6 @@
       <div class="unit-list" id="todayList"></div>
     </div>
 
-    <div class="card season">
-      <div class="season-head"><h3 data-i18n="saison">Saisonverlauf</h3><span data-i18n="saisonHint">Tippe auf eine Woche</span></div>
-      <div class="lap-track" id="lapTrack">
-        <div class="lane lane-lauf" id="laneLauf"></div>
-        <div class="lane lane-kraft" id="laneKraft"></div>
-        <div class="lane lane-flex" id="laneFlex"></div>
-        <div class="lane lane-sauna" id="laneSauna"></div>
-        <div class="lane lane-gewicht" id="laneGewicht"></div>
-        <div class="week-marker" id="weekMarker"></div>
-      </div>
-      <div class="lap-labels" id="lapLabels"></div>
-      <div class="lane-legend" id="laneLegend"></div>
-    </div>
-
     <div class="section-head">
       <h2 data-i18n="fortschritt">Fortschritt</h2>
       <select id="statScope" class="select-pill" aria-label="Zeitraum"></select>
@@ -660,6 +678,20 @@
       <h2 data-i18n="wochenfortschritt">Wochenfortschritt in %</h2>
     </div>
     <div class="week-pct-grid" id="weekPctGrid"></div>
+
+    <div class="card season">
+      <div class="season-head"><h3 data-i18n="saison">Saisonverlauf</h3><span data-i18n="saisonHint">Tippe auf eine Woche</span></div>
+      <div class="lap-track" id="lapTrack">
+        <div class="lane lane-lauf" id="laneLauf"></div>
+        <div class="lane lane-kraft" id="laneKraft"></div>
+        <div class="lane lane-flex" id="laneFlex"></div>
+        <div class="lane lane-sauna" id="laneSauna"></div>
+        <div class="lane lane-gewicht" id="laneGewicht"></div>
+        <div class="week-marker" id="weekMarker"></div>
+      </div>
+      <div class="lap-labels" id="lapLabels"></div>
+      <div class="lane-legend" id="laneLegend"></div>
+    </div>
   </section>
 
   <!-- ================= Ausdauer ================= -->
@@ -814,6 +846,7 @@
 
   <div class="group-title" data-i18n="appearance">Darstellung</div>
   <div class="setting-group">
+    <div class="setting-row"><span data-i18n="profile">Profil</span><button class="btn btn-sm" id="settingsProfileBtn" data-i18n="edit">Bearbeiten</button></div>
     <div class="setting-row"><span data-i18n="language">Sprache</span><button class="btn btn-sm" id="langToggle">EN</button></div>
     <div class="setting-row"><span data-i18n="theme">Design</span><button class="btn btn-sm" id="themeToggle">☀️ Tagmodus</button></div>
     <div class="setting-row"><span data-i18n="headerImage">Titelbild</span>
@@ -868,6 +901,46 @@
 </aside>
 
 <!-- ================= Titelbild-Editor ================= -->
+<div class="sheet-backdrop" id="profileBackdrop"></div>
+<aside class="sheet" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="profileTitle" data-i18n="profile">Profil</h2>
+    <button class="icon-btn" id="profileClose" aria-label="✕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="profile-top">
+    <button class="profile-avatar" id="pfAvatar"><span id="pfAvatarInner"></span><span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span></button>
+    <div class="profile-top-info">
+      <b id="pfHeadName"></b>
+      <small id="pfHeadSub"></small>
+      <div class="row-actions">
+        <label class="btn btn-sm file-btn"><span data-i18n="photoChoose">Foto wählen</span><input type="file" id="pfPhotoInput" accept="image/*"></label>
+        <button class="btn btn-sm" id="pfPhotoRemove" data-i18n="remove" hidden>Entfernen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="group-title" data-i18n="personal">Persönliche Daten</div>
+  <div class="setting-group">
+    <label class="pf-field"><span data-i18n="name">Name</span><input class="inp" id="pfName" type="text" autocomplete="name" data-i18n-placeholder="namePh"></label>
+    <label class="pf-field"><span><span data-i18n="birthday">Geburtstag</span><em id="pfAge"></em></span><input class="inp" id="pfBirth" type="date"></label>
+    <label class="pf-field"><span data-i18n="address">Adresse</span><textarea class="inp" id="pfAddress" rows="2" autocomplete="street-address" data-i18n-placeholder="addressPh"></textarea></label>
+  </div>
+
+  <div class="group-title" data-i18n="gewicht">Gewicht</div>
+  <div class="setting-group">
+    <div class="pf-field">
+      <div class="pf-weight-now"><b id="pfWeightNow">–</b><small id="pfWeightDate"></small></div>
+      <div class="pf-weight-add">
+        <input class="inp" id="pfWeightInput" type="number" step="0.1" inputmode="decimal" placeholder="kg">
+        <input class="inp" id="pfWeightDay" type="date">
+        <button class="btn btn-primary btn-sm" id="pfWeightAdd" data-i18n="eintragen">Eintragen</button>
+      </div>
+      <div class="pf-weight-hist" id="pfWeightHist"></div>
+    </div>
+  </div>
+</aside>
+
 <div class="sheet-backdrop" id="imgBackdrop"></div>
 <aside class="sheet image-sheet" id="imageSheet" role="dialog" aria-modal="true" aria-labelledby="imgSheetTitle">
   <div class="sheet-handle"></div>
@@ -1071,6 +1144,10 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    profile: 'Profil', personal: 'Persönliche Daten', name: 'Name', namePh: 'Dein Name', birthday: 'Geburtstag',
+    address: 'Adresse', addressPh: 'Straße, PLZ Ort', photoChoose: 'Foto wählen', remove: 'Entfernen', edit: 'Bearbeiten',
+    eintragen: 'Eintragen', ageYears: '{n} Jahre', profileHint: 'Tippe hier, um dein Profil anzulegen',
+    photoError: 'Foto konnte nicht geladen werden', weightSaved: 'Gewicht eingetragen', weightOutside: 'Datum liegt außerhalb des Trainingszeitraums', weightNone: 'Noch kein Gewicht eingetragen', weightAt: 'am {d}',
     autoSync: 'Automatisch synchronisieren', autoSyncDesc: 'Änderungen werden nach wenigen Sekunden hochgeladen. Beim Öffnen der App wird der neueste Stand geladen.',
     syncPending: 'Änderungen werden gleich synchronisiert …',
     templates: 'Vorlagen', tplDesc: 'Erscheinen als Schnellauswahl unter leeren Notiz- bzw. Fokus-Feldern – ein Tipp übernimmt sie.',
@@ -1217,6 +1294,10 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    profile: 'Profile', personal: 'Personal details', name: 'Name', namePh: 'Your name', birthday: 'Birthday',
+    address: 'Address', addressPh: 'Street, ZIP City', photoChoose: 'Choose photo', remove: 'Remove', edit: 'Edit',
+    eintragen: 'Add', ageYears: '{n} years', profileHint: 'Tap here to set up your profile',
+    photoError: 'Could not load photo', weightSaved: 'Weight saved', weightOutside: 'Date is outside the training period', weightNone: 'No weight logged yet', weightAt: 'on {d}',
     autoSync: 'Sync automatically', autoSyncDesc: 'Changes are uploaded after a few seconds. The latest version is loaded when you open the app.',
     syncPending: 'Changes will sync shortly …',
     templates: 'Templates', tplDesc: 'Shown as quick picks below empty note/focus fields – one tap fills them in.',
@@ -2475,6 +2556,8 @@ function renderAll(){
   renderHero(currentIdx);
   renderToday();
   renderTemplateLists();
+  renderProfileBadge();
+  if(document.getElementById('profileSheet').classList.contains('open')) renderProfileSheet();
   renderPanelSubs(currentIdx);
   renderStats();
   renderSpotlight(currentIdx);
@@ -3050,6 +3133,120 @@ document.getElementById('syncTokenInput').addEventListener('change', e=>{ setSyn
 document.getElementById('syncGistInput').addEventListener('change', e=>setSyncGistId(e.target.value.trim()));
 document.getElementById('syncPushBtn').addEventListener('click', pushToGist);
 document.getElementById('syncPullBtn').addEventListener('click', ()=>pullFromGist(false));
+
+// ---------------- Profile ----------------
+function getProfile(){ if(!state.profile || typeof state.profile!=='object') state.profile = {}; return state.profile; }
+function profileInitials(name){ return (name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(''); }
+function calcAge(birth){
+  if(!birth) return null;
+  const [y,m,d] = birth.split('-').map(Number); const now = new Date();
+  let a = now.getFullYear() - y;
+  if(now.getMonth()+1 < m || (now.getMonth()+1 === m && now.getDate() < d)) a--;
+  return a >= 0 && a < 130 ? a : null;
+}
+function weightEntries(){
+  const list = [];
+  Object.values(state.units.gewicht||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    if(!isUnitDone('gewicht',u)) return;
+    const d = u.doneDate || u.date; if(d) list.push({d, v:parseFloat(String(u.gewicht).replace(',','.'))});
+  }));
+  return list.filter(x=>!isNaN(x.v)).sort((a,b)=>b.d.localeCompare(a.d));
+}
+const LOGO_SVG = document.getElementById('profileBtn').innerHTML;
+function renderProfileBadge(){
+  const pr = getProfile();
+  const btn = document.getElementById('profileBtn');
+  const initials = profileInitials(pr.name);
+  btn.classList.toggle('has-photo', !!pr.photo);
+  btn.innerHTML = pr.photo ? `<img src="${pr.photo}" alt="">` : (initials ? initials : LOGO_SVG);
+  const nm = document.getElementById('brandName');
+  nm.hidden = !(pr.name||'').trim();
+  const full = (pr.name||'').trim(), first = full.split(/\s+/)[0] || '';
+  nm.innerHTML = `<span class="bn-full">${escHtml(full)}</span><span class="bn-first">${escHtml(first)}</span>`;
+}
+function renderProfileSheet(){
+  const pr = getProfile();
+  const initials = profileInitials(pr.name);
+  document.getElementById('pfAvatarInner').innerHTML = pr.photo ? `<img src="${pr.photo}" alt="">` : (initials || '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>');
+  document.getElementById('pfPhotoRemove').hidden = !pr.photo;
+  document.getElementById('pfHeadName').textContent = (pr.name||'').trim() || t('profile');
+  const age = calcAge(pr.birth);
+  const w = weightEntries()[0];
+  document.getElementById('pfHeadSub').textContent = [age!==null ? t('ageYears',{n:age}) : '', w ? `${fmtKm(w.v)} kg` : ''].filter(Boolean).join(' · ');
+  document.getElementById('pfAge').textContent = age!==null ? t('ageYears',{n:age}) : '';
+  const setVal = (id, v)=>{ const el = document.getElementById(id); if(document.activeElement !== el) el.value = v || ''; };
+  setVal('pfName', pr.name); setVal('pfBirth', pr.birth); setVal('pfAddress', pr.address);
+  const entries = weightEntries();
+  document.getElementById('pfWeightNow').textContent = entries[0] ? `${fmtKm(entries[0].v)} kg` : '–';
+  document.getElementById('pfWeightDate').textContent = entries[0] ? t('weightAt',{d:fmt(entries[0].d)}) : t('weightNone');
+  document.getElementById('pfWeightHist').innerHTML = entries.slice(1,6).map(e=>`<span><b>${fmtKm(e.v)}</b> · ${fmtDM(e.d)}</span>`).join('');
+  const day = document.getElementById('pfWeightDay'); if(!day.value) day.value = todayISO();
+}
+function openProfile(){
+  closeSheet();
+  renderProfileSheet();
+  document.getElementById('profileSheet').classList.add('open');
+  document.getElementById('profileBackdrop').classList.add('open');
+  document.body.classList.add('sheet-open');
+}
+function closeProfile(){
+  document.getElementById('profileSheet').classList.remove('open');
+  document.getElementById('profileBackdrop').classList.remove('open');
+  document.body.classList.remove('sheet-open');
+}
+function setProfileField(key, val){
+  getProfile()[key] = val;
+  saveState(); renderProfileBadge(); renderProfileSheet();
+}
+['profileBtn','brandName'].forEach(id=>document.getElementById(id).addEventListener('click', openProfile));
+document.getElementById('settingsProfileBtn').addEventListener('click', openProfile);
+document.getElementById('profileClose').addEventListener('click', closeProfile);
+document.getElementById('profileBackdrop').addEventListener('click', closeProfile);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeProfile(); });
+document.getElementById('pfName').addEventListener('input', e=>setProfileField('name', e.target.value));
+document.getElementById('pfBirth').addEventListener('change', e=>setProfileField('birth', e.target.value));
+document.getElementById('pfAddress').addEventListener('input', e=>setProfileField('address', e.target.value));
+document.getElementById('pfAvatar').addEventListener('click', ()=>document.getElementById('pfPhotoInput').click());
+document.getElementById('pfPhotoRemove').addEventListener('click', ()=>setProfileField('photo', ''));
+document.getElementById('pfPhotoInput').addEventListener('change', async e=>{
+  const file = e.target.files[0]; e.target.value = '';
+  if(!file) return;
+  try{ setProfileField('photo', await squareAvatar(file, 320)); }
+  catch(err){ showToast(t('photoError'), {error:true}); }
+});
+function squareAvatar(file, size){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+    img.onload = ()=>{
+      const s = Math.min(img.width, img.height);
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = url;
+  });
+}
+function addWeightFromProfile(){
+  const inp = document.getElementById('pfWeightInput');
+  const v = parseFloat(String(inp.value).replace(',','.'));
+  const day = document.getElementById('pfWeightDay').value || todayISO();
+  if(isNaN(v) || v <= 0){ inp.focus(); return; }
+  const wk = findWeekForDate(day);
+  if(!wk){ showToast(t('weightOutside'), {error:true}); return; }
+  if(!state.units.gewicht[wk.w]) state.units.gewicht[wk.w] = [];
+  // an empty weight entry on that day is filled in instead of adding a duplicate
+  const open = state.units.gewicht[wk.w].find(u=>u.date===day && !isUnitDone('gewicht',u));
+  if(open){ open.gewicht = String(v); open.doneDate = day; }
+  else state.units.gewicht[wk.w].push({id:uid(), date:day, gewicht:String(v), doneDate:day, note:''});
+  inp.value = '';
+  saveState(); renderAll(); renderProfileSheet();
+  haptic(10); showToast('✓ ' + t('weightSaved'));
+}
+document.getElementById('pfWeightAdd').addEventListener('click', addWeightFromProfile);
+document.getElementById('pfWeightInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addWeightFromProfile(); } });
 
 // ---------------- Header image upload ----------------
 const HEADER_IMAGE_KEY = 'trainingsplan-header-image'; // legacy key, migrated into state.headerImage
