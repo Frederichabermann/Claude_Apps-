@@ -1233,7 +1233,7 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
-    muskelgruppen: 'Muskelgruppen', muscle_brust: 'Brust', muscle_ruecken: 'Rücken', muscle_beine: 'Beine', muscle_bauch: 'Bauch', muscle_trizeps: 'Trizeps', muscle_bizeps: 'Bizeps',
+    muskelgruppen: 'Muskelgruppen', muscle_brust: 'Brust', muscle_ruecken: 'Rücken', muscle_schulter: 'Schulter', muscle_beine: 'Beine', muscle_bauch: 'Bauch', muscle_trizeps: 'Trizeps', muscle_bizeps: 'Bizeps',
     copyWeek: 'Woche kopieren', copyTarget: 'Ziel', copyToWeek: 'In Woche', copyRepeat: 'Wie viele Wochen nacheinander', copyWhat: 'Was',
     copyExisting: 'Vorhandene Einheiten im Ziel', copyReplace: 'Ersetzen', copyAdd: 'Ergänzen', copyDo: 'Kopieren',
     copySub: 'Von <b>W{w}</b> · {d1} – {d2}',
@@ -1397,7 +1397,7 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
-    muskelgruppen: 'Muscle groups', muscle_brust: 'Chest', muscle_ruecken: 'Back', muscle_beine: 'Legs', muscle_bauch: 'Abs', muscle_trizeps: 'Triceps', muscle_bizeps: 'Biceps',
+    muskelgruppen: 'Muscle groups', muscle_brust: 'Chest', muscle_ruecken: 'Back', muscle_schulter: 'Shoulders', muscle_beine: 'Legs', muscle_bauch: 'Abs', muscle_trizeps: 'Triceps', muscle_bizeps: 'Biceps',
     copyWeek: 'Copy week', copyTarget: 'Target', copyToWeek: 'To week', copyRepeat: 'How many weeks in a row', copyWhat: 'What',
     copyExisting: 'Existing entries in target', copyReplace: 'Replace', copyAdd: 'Add', copyDo: 'Copy',
     copySub: 'From <b>W{w}</b> · {d1} – {d2}',
@@ -2262,10 +2262,11 @@ function laufUnitRow(wk,u,opts){
   </div>`;
 }
 // ---------------- Kraft: muscle groups ----------------
-const MUSCLES = ['brust','ruecken','beine','bauch','trizeps','bizeps'];
+const MUSCLES = ['brust','ruecken','schulter','beine','bauch','trizeps','bizeps'];
 const MUSCLE_RX = {
   brust: /\bbrust\b|\bchest\b/i,
   ruecken: /r(ü|ue|u)cken|\bback\b/i,
+  schulter: /schulter(n)?|\bshoulders?\b/i,
   beine: /\bbein(e)?\b|\blegs?\b/i,
   bauch: /\bbauch\b|\babs\b|\bcore\b/i,
   trizeps: /\btri[zc]eps\b/i,
@@ -2274,24 +2275,38 @@ const MUSCLE_RX = {
 function muscleLabel(m){ return t('muscle_'+m); }
 function muscleText(u){ return (u.muscles||[]).map(muscleLabel).join(' · '); }
 // "Rücken · Bizeps · Bauch" → {muscles:[...], rest:''}; words that are no muscle group stay as note
-function parseMuscles(text){
+function parseMuscles(text, strict){
   const muscles = [], rest = [];
   String(text||'').split(/[·,+\/&;|]|\s+und\s+|\s+and\s+|\s-\s/i).map(x=>x.trim()).filter(Boolean).forEach(tok=>{
-    let left = tok, hit = false;
-    MUSCLES.forEach(m=>{ if(MUSCLE_RX[m].test(left)){ hit = true; if(!muscles.includes(m)) muscles.push(m); left = left.replace(MUSCLE_RX[m], ' '); } });
-    if(!hit || /[a-zäöüß0-9]/i.test(left.replace(/\s+/g,''))) rest.push(tok);
+    let left = tok;
+    const found = [];
+    MUSCLES.forEach(m=>{ if(MUSCLE_RX[m].test(left)){ found.push(m); left = left.replace(MUSCLE_RX[m], ' '); } });
+    const pure = found.length && !/[a-zäöüß0-9]/i.test(left.replace(/\s+/g,''));
+    // strict: only words that are nothing but a muscle group move over (e.g. "Schulter", not "kein Bauch heute")
+    if(!strict || pure) found.forEach(m=>{ if(!muscles.includes(m)) muscles.push(m); });
+    if(!pure) rest.push(tok);
   });
   return {muscles: MUSCLES.filter(m=>muscles.includes(m)), rest: rest.join(' · ')};
 }
 // every Kraft entry without a muscle list gets one, taken from its note text (same result on every device)
 function migrateKraftMuscles(){
   let changed = false;
+  const v2 = (state.muscleSchema||1) < 2;   // "Schulter" added later: pick it up from notes once
   Object.values(state.units.kraft||{}).forEach(arr=>(arr||[]).forEach(u=>{
-    if(Array.isArray(u.muscles)) return;
-    const r = parseMuscles(u.note);
-    u.muscles = r.muscles; u.note = r.rest;
-    changed = true;
+    if(!Array.isArray(u.muscles)){
+      const r = parseMuscles(u.note);
+      u.muscles = r.muscles; u.note = r.rest;
+      changed = true;
+    } else if(v2 && u.note){
+      const r = parseMuscles(u.note, true);
+      if(r.muscles.length){
+        const set = new Set(u.muscles.concat(r.muscles));
+        u.muscles = MUSCLES.filter(m=>set.has(m)); u.note = r.rest;
+        changed = true;
+      }
+    }
   }));
+  if(v2){ state.muscleSchema = 2; changed = true; }
   return changed;
 }
 function muscleChipsHtml(selected, extraAttrs){
