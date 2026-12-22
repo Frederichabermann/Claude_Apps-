@@ -718,30 +718,24 @@
       <div class="year-chart-title" data-i18n="chartTitleLauf">Ausdauertraining — Ziel (km) vs. Gelaufen (km)</div>
       <div id="yearChartLauf"></div>
     </div>
-    <div class="overview-cols">
-      <div class="card chart-card">
-        <div class="year-chart-title" data-i18n="chartTitleKraft">Krafttraining — Geplant vs. Erledigt</div>
-        <div id="yearChartKraft"></div>
-      </div>
-      <div class="card chart-card">
-        <div class="year-chart-title" data-i18n="chartTitleFlex">Flexibles Training — Geplant vs. Erledigt</div>
-        <div id="yearChartFlex"></div>
-      </div>
-    </div>
-    <div class="card chart-card" data-cat="kraft" style="margin-top:12px;">
-      <div class="year-chart-title" data-i18n="chartTitleMuskel">Krafttraining nach Muskelgruppe — Geplant vs. Erledigt</div>
+    <div class="card chart-card" data-cat="kraft">
+      <div class="year-chart-title" data-i18n="chartTitleKraft">Krafttraining — Geplant vs. Erledigt</div>
       <div class="mchart-chips" id="muscleChartChips"></div>
       <div id="yearChartMuskel"></div>
     </div>
     <div class="overview-cols" style="margin-top:12px;">
       <div class="card chart-card">
+        <div class="year-chart-title" data-i18n="chartTitleFlex">Flexibles Training — Geplant vs. Erledigt</div>
+        <div id="yearChartFlex"></div>
+      </div>
+      <div class="card chart-card">
         <div class="year-chart-title" data-i18n="chartTitleSauna">Sauna — Erledigte Gänge</div>
         <div id="yearChartSauna"></div>
       </div>
-      <div class="card chart-card">
-        <div class="year-chart-title" data-i18n="chartTitleGewicht">Gewicht — Ø Gewicht pro Monat</div>
-        <div id="yearChartGewicht"></div>
-      </div>
+    </div>
+    <div class="card chart-card" style="margin-top:12px;">
+      <div class="year-chart-title" data-i18n="chartTitleGewicht">Gewicht — Ø Gewicht pro Monat</div>
+      <div id="yearChartGewicht"></div>
     </div>
 
     <div class="section-head">
@@ -1151,7 +1145,7 @@ const I18N = {
     jahresuebersicht: 'Jahresübersicht',
     chartTitleLauf: 'Ausdauertraining — Ziel (km) vs. Gelaufen (km)',
     chartTitleKraft: 'Krafttraining — Geplant vs. Erledigt',
-    chartTitleMuskel: 'Krafttraining nach Muskelgruppe — Geplant vs. Erledigt',
+    alleMuskeln: 'Alle',
     chartTitleFlex: 'Flexibles Training — Geplant vs. Erledigt',
     chartTitleSauna: 'Sauna — Erledigte Gänge',
     chartTitleGewicht: 'Gewicht — Ø Gewicht pro Monat',
@@ -1316,7 +1310,7 @@ const I18N = {
     jahresuebersicht: 'Yearly overview',
     chartTitleLauf: 'Endurance Training — Target (km) vs. Completed (km)',
     chartTitleKraft: 'Strength Training — Planned vs. Done',
-    chartTitleMuskel: 'Strength by Muscle Group — Planned vs. Done',
+    alleMuskeln: 'All',
     chartTitleFlex: 'Flexible Training — Planned vs. Done',
     chartTitleSauna: 'Sauna — Completed rounds',
     chartTitleGewicht: 'Weight — Avg. weight per month',
@@ -2777,30 +2771,28 @@ function chartLegend(series){
 }
 function chartDefs(){
   const fk = v => fmtKm(v), fc = v => String(v);
+  const mSuffix = muscleChartSel==='all' ? '' : ' · ' + muscleLabel(muscleChartSel);
   return {
     lauf:{el:'yearChartLauf', type:'bar', fmt:fk, unit:' km',
       series:[{key:'planKm',color:'var(--lauf)',label:t('chartZiel')},{key:'actualKm',color:'var(--done)',label:t('chartGelaufen')}],
       totals:['kmZiel','kmGelaufen']},
-    kraft:{el:'yearChartKraft', type:'bar', fmt:fc, unit:'',
-      series:[{key:'kraftPlan',color:'var(--kraft)',label:t('chartGeplant')},{key:'kraftDone',color:'var(--done)',label:t('chartErledigt')}],
-      totals:['geplantWort','erledigtWort']},
     flex:{el:'yearChartFlex', type:'bar', fmt:fc, unit:'',
       series:[{key:'flexPlan',color:'var(--flex)',label:t('chartGeplant')},{key:'flexDone',color:'var(--done)',label:t('chartErledigt')}],
       totals:['geplantWort','erledigtWort']},
     sauna:{el:'yearChartSauna', type:'bar', fmt:fc, unit:' '+t('gaenge'),
       series:[{key:'saunaDone',color:'var(--sauna)',label:`${t('chartErledigt')} (${t('gaenge')})`}]},
     muskel:{el:'yearChartMuskel', type:'bar', fmt:fc, unit:'',
-      series:[{key:'musclePlan',color:'color-mix(in srgb,var(--kraft) 45%,var(--surface-3))',label:`${t('chartGeplant')} · ${muscleLabel(muscleChartSel)}`},{key:'muscleDone',color:'var(--kraft)',label:`${t('chartErledigt')} · ${muscleLabel(muscleChartSel)}`}],
+      series:[{key:'musclePlan',color:'color-mix(in srgb,var(--kraft) 45%,var(--surface-3))',label:t('chartGeplant')+mSuffix},{key:'muscleDone',color:'var(--kraft)',label:t('chartErledigt')+mSuffix}],
       totals:['geplantWort','erledigtWort']},
     gewicht:{el:'yearChartGewicht', type:'line', fmt:fk, unit:' kg',
       series:[{key:'gewichtAvg',color:'var(--gewicht)',label:t('gewichtAvgLabel')}]}
   };
 }
-let muscleChartSel = 'brust';
+let muscleChartSel = 'all';
 function renderMuscleChartChips(){
   const box = document.getElementById('muscleChartChips');
   if(!box) return;
-  box.innerHTML = MUSCLES.map(m=>`<button class="chip mchart-chip ${m===muscleChartSel?'active':''}" data-m="${m}">${muscleLabel(m)}</button>`).join('');
+  box.innerHTML = ['all', ...MUSCLES].map(m=>`<button class="chip mchart-chip ${m===muscleChartSel?'active':''}" data-m="${m}">${m==='all' ? t('alleMuskeln') : muscleLabel(m)}</button>`).join('');
 }
 let selectedYear = null;
 let yearMonths = null;
@@ -2844,7 +2836,10 @@ function renderOneChart(id, animate){
   const width = host.clientWidth || 640;
   const sel = chartSel[id];
   if(id==='muskel'){
-    yearMonths.forEach(mo=>{ const c = mo.muscles[muscleChartSel] || {p:0,d:0}; mo.musclePlan = c.p; mo.muscleDone = c.d; });
+    yearMonths.forEach(mo=>{
+      const c = muscleChartSel==='all' ? {p:mo.kraftPlan, d:mo.kraftDone} : (mo.muscles[muscleChartSel] || {p:0,d:0});
+      mo.musclePlan = c.p; mo.muscleDone = c.d;
+    });
     renderMuscleChartChips();
   }
   const svg = def.type==='line'
