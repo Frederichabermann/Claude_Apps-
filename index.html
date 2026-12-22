@@ -283,6 +283,10 @@
   .ws-rest{color:var(--text-faint);font-size:18px;line-height:28px;}
   @media (max-width:380px){ .week-strip{gap:3px;} .ws-icon{width:24px;height:24px;} .ws-icon svg{width:13px;height:13px;} }
   .spotlight-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-dim);margin:2px 2px 12px;}
+  .muscle-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .muscle-chip{height:36px;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line-2));background:var(--surface);color:var(--text-dim);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .1s;}
+  .muscle-chip:active{transform:scale(.95);}
+  .muscle-chip.active{background:var(--c);border-color:var(--c);color:#0b0d10;}
   .week-copy{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-dim);display:inline-grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:transform .1s,color .15s;}
   .week-copy svg{width:16px;height:16px;}
   .week-copy:active{transform:scale(.92);}
@@ -1229,6 +1233,7 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    muskelgruppen: 'Muskelgruppen', muscle_brust: 'Brust', muscle_ruecken: 'Rücken', muscle_beine: 'Beine', muscle_bauch: 'Bauch', muscle_trizeps: 'Trizeps', muscle_bizeps: 'Bizeps',
     copyWeek: 'Woche kopieren', copyTarget: 'Ziel', copyToWeek: 'In Woche', copyRepeat: 'Wie viele Wochen nacheinander', copyWhat: 'Was',
     copyExisting: 'Vorhandene Einheiten im Ziel', copyReplace: 'Ersetzen', copyAdd: 'Ergänzen', copyDo: 'Kopieren',
     copySub: 'Von <b>W{w}</b> · {d1} – {d2}',
@@ -1392,6 +1397,7 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    muskelgruppen: 'Muscle groups', muscle_brust: 'Chest', muscle_ruecken: 'Back', muscle_beine: 'Legs', muscle_bauch: 'Abs', muscle_trizeps: 'Triceps', muscle_bizeps: 'Biceps',
     copyWeek: 'Copy week', copyTarget: 'Target', copyToWeek: 'To week', copyRepeat: 'How many weeks in a row', copyWhat: 'What',
     copyExisting: 'Existing entries in target', copyReplace: 'Replace', copyAdd: 'Add', copyDo: 'Copy',
     copySub: 'From <b>W{w}</b> · {d1} – {d2}',
@@ -1625,7 +1631,8 @@ async function loadState(){
   }
 
   const materialized = ensureUnits();
-  if(didFix || materialized) saveState();
+  const migrated = migrateKraftMuscles();
+  if(didFix || materialized || migrated) saveState();
   updateDateRangeLabel();
   document.getElementById("loadStatus").textContent = t('planStatus',{n:weeks.length});
   loadHeaderImage();
@@ -1635,6 +1642,7 @@ function saveState(){
   state.windowEnd = WINDOW_END;
   state.updatedAt = Date.now();
   normalizeUnitIds();
+  migrateKraftMuscles();
   trackChanges();
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ console.error("Speichern fehlgeschlagen", e); }
@@ -1959,7 +1967,8 @@ function addUnit(cat,week,keepInWeek){
   if(keepInWeek && !(today >= wk.mo && today <= wk.so)) today = wk.mo;
   let newUnit;
   if(cat==='lauf') newUnit = {id, date:today, planKm:'', actualKm:'', note:''};
-  else if(cat==='kraft' || cat==='flex') newUnit = {id, date:today, note:'', done:false, doneDate:''};
+  else if(cat==='kraft') newUnit = {id, date:today, muscles:[], note:'', done:false, doneDate:''};
+  else if(cat==='flex') newUnit = {id, date:today, note:'', done:false, doneDate:''};
   else if(cat==='gewicht') newUnit = {id, date:today, gewicht:'', doneDate:'', note:''};
   else newUnit = {id, date:today, gaenge:'0', doneDate:''};
   if(!state.units[cat][week]) state.units[cat][week] = [];
@@ -2166,7 +2175,7 @@ const TEMPLATE_CATS = ['lauf','kraft','flex'];
 function suggestTemplates(cat){
   const counts = new Map();
   Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{
-    const n = (u.note||'').trim();
+    const n = cat==='kraft' ? muscleText(Array.isArray(u.muscles) ? u : {muscles:parseMuscles(u.note).muscles}) : (u.note||'').trim();
     if(!n) return;
     const e = counts.get(n) || {n:0, km:{}};
     e.n++;
@@ -2186,7 +2195,7 @@ function getTemplates(cat){
 }
 function tplLabelHtml(tp){ return `${escHtml(tp.note)}${tp.planKm!==undefined && tp.planKm!==''?`<small>${fmtKm(parseFloat(tp.planKm))} km</small>`:''}`; }
 function templateChipsHtml(cat, u){
-  if(!TEMPLATE_CATS.includes(cat) || (u.note||'').trim()) return '';
+  if(!TEMPLATE_CATS.includes(cat) || (cat!=='kraft' && (u.note||'').trim())) return '';
   const tpls = getTemplates(cat);
   if(!tpls.length) return '';
   return `<div class="tpl-chips u-wide">${tpls.map(tp=>`<button type="button" class="tpl-chip" data-tpl="${tp.id}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
@@ -2206,6 +2215,7 @@ function applyTemplate(cat, week, id, tplId){
   const u = findUnit(cat, week, id);
   if(!tp || !u) return;
   const patch = {note: tp.note};
+  if(cat==='kraft'){ const r = parseMuscles(tp.note); patch.muscles = r.muscles; patch.note = r.rest || u.note || ''; }
   if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!=='' && (u.planKm===''||u.planKm===undefined||u.planKm===null)) patch.planKm = tp.planKm;
   Object.assign(u, patch);
   saveState(); renderAll(); flashUnit(id); haptic(8);
@@ -2251,7 +2261,62 @@ function laufUnitRow(wk,u,opts){
     </div>
   </div>`;
 }
-function kraftUnitRow(wk,u,opts){ return checkUnitRow('kraft', wk, u, opts, t('uebungFokus'), t('phKraft')); }
+// ---------------- Kraft: muscle groups ----------------
+const MUSCLES = ['brust','ruecken','beine','bauch','trizeps','bizeps'];
+const MUSCLE_RX = {
+  brust: /\bbrust\b|\bchest\b/i,
+  ruecken: /r(ü|ue|u)cken|\bback\b/i,
+  beine: /\bbein(e)?\b|\blegs?\b/i,
+  bauch: /\bbauch\b|\babs\b|\bcore\b/i,
+  trizeps: /\btri[zc]eps\b/i,
+  bizeps: /\bbi[zc]eps\b/i
+};
+function muscleLabel(m){ return t('muscle_'+m); }
+function muscleText(u){ return (u.muscles||[]).map(muscleLabel).join(' · '); }
+// "Rücken · Bizeps · Bauch" → {muscles:[...], rest:''}; words that are no muscle group stay as note
+function parseMuscles(text){
+  const muscles = [], rest = [];
+  String(text||'').split(/[·,+\/&;|]|\s+und\s+|\s+and\s+|\s-\s/i).map(x=>x.trim()).filter(Boolean).forEach(tok=>{
+    let left = tok, hit = false;
+    MUSCLES.forEach(m=>{ if(MUSCLE_RX[m].test(left)){ hit = true; if(!muscles.includes(m)) muscles.push(m); left = left.replace(MUSCLE_RX[m], ' '); } });
+    if(!hit || /[a-zäöüß0-9]/i.test(left.replace(/\s+/g,''))) rest.push(tok);
+  });
+  return {muscles: MUSCLES.filter(m=>muscles.includes(m)), rest: rest.join(' · ')};
+}
+// every Kraft entry without a muscle list gets one, taken from its note text (same result on every device)
+function migrateKraftMuscles(){
+  let changed = false;
+  Object.values(state.units.kraft||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    if(Array.isArray(u.muscles)) return;
+    const r = parseMuscles(u.note);
+    u.muscles = r.muscles; u.note = r.rest;
+    changed = true;
+  }));
+  return changed;
+}
+function muscleChipsHtml(selected, extraAttrs){
+  return `<div class="muscle-chips" ${extraAttrs||''}>` + MUSCLES.map(m=>`<button type="button" class="muscle-chip ${selected.includes(m)?'active':''}" data-m="${m}" aria-pressed="${selected.includes(m)}">${muscleLabel(m)}</button>`).join('') + `</div>`;
+}
+function toggleMuscle(cat, week, id, m){
+  const u = findUnit(cat, week, id);
+  if(!u) return;
+  const set = new Set(u.muscles||[]);
+  set.has(m) ? set.delete(m) : set.add(m);
+  u.muscles = MUSCLES.filter(x=>set.has(x));
+  saveState(); renderAll(); haptic(6);
+}
+function kraftUnitRow(wk,u,opts){
+  const sel = u.muscles || [];
+  return `<div ${rowAttrs('kraft',wk,u,isUnitDone('kraft',u)?'status-over':'')}>
+    ${unitHeadHtml('kraft',u,opts,checkBtnHtml('kraft',u.done))}
+    <div class="u-grid">
+      ${fieldHtml(t('muskelgruppen'), muscleChipsHtml(sel), 'u-wide', 'div')}
+      ${!sel.length ? templateChipsHtml('kraft', u) : ''}
+      ${fieldHtml(t('notiz'), `<textarea class="u-note" rows="1" placeholder="${t('phOptional')}">${escHtml(u.note)}</textarea>`, 'u-wide')}
+      ${doneDateFieldHtml(u)}
+    </div>
+  </div>`;
+}
 function flexUnitRow(wk,u,opts){ return checkUnitRow('flex', wk, u, opts, t('training'), t('phFlex')); }
 function checkUnitRow(cat, wk, u, opts, noteLabel, ph){
   return `<div ${rowAttrs(cat,wk,u,isUnitDone(cat,u)?'status-over':'')}>
@@ -2852,7 +2917,7 @@ function bulkDayBlockHtml(cat, mode, day, saved){
     fields = bulkFieldHtml(t('zielKm'),'number',`bulk-zielkm-${day}`,{step:'0.1',placeholder:'km',value:esc(saved.zielkm)}) +
              bulkFieldHtml(t('notiz'),'text',`bulk-notiz-${day}`,{placeholder:t('phOptional'),value:esc(saved.notiz)});
   } else if(cat==='kraft'){
-    fields = bulkFieldHtml(t('uebungFokus'),'text',`bulk-fokus-${day}`,{placeholder:t('phKraft'),value:esc(saved.fokus)});
+    fields = `<div class="unit-field" style="flex:1 1 100%;"><span class="date-input-label">${t('muskelgruppen')}</span>${muscleChipsHtml(saved.muscles||[])}</div>`;
   } else if(cat==='flex'){
     fields = bulkFieldHtml(t('training'),'text',`bulk-fokus-${day}`,{placeholder:t('phFlex'),value:esc(saved.fokus)});
   } else if(cat==='gewicht'){
@@ -2868,7 +2933,7 @@ function bulkTemplateChipsHtml(cat, day, saved){
   if(!TEMPLATE_CATS.includes(cat)) return '';
   const tpls = getTemplates(cat);
   if(!tpls.length) return '';
-  const cur = cat==='lauf' ? saved.notiz : saved.fokus;
+  const cur = cat==='lauf' ? saved.notiz : cat==='kraft' ? null : saved.fokus;
   return `<div class="tpl-chips bulk-tpl">${tpls.map(tp=>`<button type="button" class="tpl-chip bulk-tpl-chip${cur && cur===tp.note?' active':''}" data-tpl="${tp.id}" data-day="${day}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
 }
 function applyBulkTemplate(chip){
@@ -2876,7 +2941,11 @@ function applyBulkTemplate(chip){
   const cat = formEl.dataset.cat, day = chip.dataset.day;
   const tp = getTemplates(cat).find(x=>x.id===chip.dataset.tpl);
   if(!tp) return;
-  const textEl = formEl.querySelector(cat==='lauf' ? `.bulk-notiz-${day}` : `.bulk-fokus-${day}`);
+  if(cat==='kraft'){
+    const want = parseMuscles(tp.note).muscles;
+    chip.closest('.bulk-day-block').querySelectorAll('.muscle-chip').forEach(c=>{ const on = want.includes(c.dataset.m); c.classList.toggle('active', on); c.setAttribute('aria-pressed', on); });
+  }
+  const textEl = cat==='kraft' ? null : formEl.querySelector(cat==='lauf' ? `.bulk-notiz-${day}` : `.bulk-fokus-${day}`);
   if(textEl) textEl.value = tp.note;
   if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!==''){
     const kmEl = formEl.querySelector(`.bulk-zielkm-${day}`);
@@ -2898,7 +2967,9 @@ function captureBulkDayValues(cat, formEl){
         zielkm: (formEl.querySelector(`.bulk-zielkm-${day}`)||{}).value || '',
         notiz: (formEl.querySelector(`.bulk-notiz-${day}`)||{}).value || ''
       };
-    } else if(cat==='kraft' || cat==='flex'){
+    } else if(cat==='kraft'){
+      stored[day] = { muscles: Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) };
+    } else if(cat==='flex'){
       stored[day] = { fokus: (formEl.querySelector(`.bulk-fokus-${day}`)||{}).value || '' };
     } else if(cat==='gewicht'){
       stored[day] = {
@@ -2983,7 +3054,11 @@ function readBulkContentForDay(cat, formEl, day){
     const zielRaw = zielEl ? zielEl.value : '';
     return {zielKm: zielRaw===''?'':parseFloat(zielRaw.replace(',','.')), notiz: notizEl?notizEl.value:''};
   }
-  if(cat==='kraft' || cat==='flex'){
+  if(cat==='kraft'){
+    const block = formEl.querySelector(`.bulk-day-block[data-day="${day}"]`);
+    return {muscles: block ? Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) : []};
+  }
+  if(cat==='flex'){
     const fokusEl = formEl.querySelector(`.bulk-fokus-${day}`);
     return {fokus: fokusEl?fokusEl.value:''};
   }
@@ -3000,13 +3075,15 @@ function readBulkContentForDay(cat, formEl, day){
 }
 function buildBulkUnit(cat, date, content){
   if(cat==='lauf') return {id:uid(), date, planKm:content.zielKm, actualKm:'', doneDate:'', note:content.notiz||''};
-  if(cat==='kraft' || cat==='flex') return {id:uid(), date, note:content.fokus||'', done:false, doneDate:''};
+  if(cat==='kraft') return {id:uid(), date, muscles:content.muscles||[], note:'', done:false, doneDate:''};
+  if(cat==='flex') return {id:uid(), date, note:content.fokus||'', done:false, doneDate:''};
   if(cat==='gewicht') return {id:uid(), date, gewicht:content.gewicht, doneDate:'', note:content.notiz||''};
   return {id:uid(), date, gaenge:content.gaenge, doneDate:'', note:content.notiz||''};
 }
 function applyBulkContentToUnit(cat, unit, content){
   if(cat==='lauf'){ unit.planKm = content.zielKm; unit.note = content.notiz||''; }
-  else if(cat==='kraft' || cat==='flex'){ unit.note = content.fokus||''; }
+  else if(cat==='kraft'){ unit.muscles = content.muscles||[]; }
+  else if(cat==='flex'){ unit.note = content.fokus||''; }
   else if(cat==='gewicht'){ unit.gewicht = content.gewicht; if(content.notiz!==undefined) unit.note = content.notiz||''; }
   else { if(!(content.gaenge===0 && parseInt(unit.gaenge,10)>0)) unit.gaenge = content.gaenge; if(content.notiz!==undefined) unit.note = content.notiz||''; }
 }
@@ -3139,7 +3216,8 @@ let copyCtx = null;
 function copiedUnit(cat, u, date){
   const base = {id:uid(), date, note:u.note||''};
   if(cat==='lauf') return Object.assign(base, {planKm:u.planKm??'', actualKm:'', doneDate:''});
-  if(cat==='kraft' || cat==='flex') return Object.assign(base, {done:false, doneDate:''});
+  if(cat==='kraft') return Object.assign(base, {muscles:(u.muscles||[]).slice(), done:false, doneDate:''});
+  if(cat==='flex') return Object.assign(base, {done:false, doneDate:''});
   if(cat==='sauna') return Object.assign(base, {gaenge:'0', doneDate:''});
   return Object.assign(base, {gewicht:'', doneDate:''});
 }
@@ -3463,6 +3541,16 @@ document.getElementById('app').addEventListener('click', e=>{
     const u = findUnit(row.dataset.cat, row.dataset.week, row.dataset.id);
     if(u && u.done){ flashUnit(row.dataset.id); haptic(12); }
     return;
+  }
+  const mChip = e.target.closest('.muscle-chip');
+  if(mChip){
+    const row = mChip.closest('.unit-row');
+    if(row){ toggleMuscle(row.dataset.cat, row.dataset.week, row.dataset.id, mChip.dataset.m); return; }
+    // bulk form: just toggle the selection
+    mChip.classList.toggle('active'); mChip.setAttribute('aria-pressed', mChip.classList.contains('active'));
+    const blk = mChip.closest('.bulk-day-block');
+    if(blk) blk.querySelectorAll('.bulk-tpl-chip').forEach(c=>c.classList.remove('active'));
+    haptic(5); return;
   }
   const copyBtn = e.target.closest('.week-copy');
   if(copyBtn){ openCopySheet(copyBtn.dataset.week, copyBtn.dataset.cat); return; }
@@ -4061,7 +4149,7 @@ function exportRowsByCat(dateFn){
   const base = (wk,u)=>({[t('woche')]:wk.w, [t('datum')]:dateFn(u.date), [t('wochentag')]:weekdayAbbr(u.date)});
   return {
     lauf: sortedUnits('lauf').map(({wk,u})=>Object.assign(base(wk,u), {[t('zielKm')]:numOrBlank(u.planKm), [t('gelaufenKm')]:numOrBlank(u.actualKm), [t('erledigt')]:isUnitDone('lauf',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
-    kraft: sortedUnits('kraft').map(({wk,u})=>Object.assign(base(wk,u), {[t('uebungFokus')]:u.note||'', [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate)})),
+    kraft: sortedUnits('kraft').map(({wk,u})=>Object.assign(base(wk,u), {[t('muskelgruppen')]:muscleText(u), [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
     flex: sortedUnits('flex').map(({wk,u})=>Object.assign(base(wk,u), {[t('training')]:u.note||'', [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate)})),
     sauna: sortedUnits('sauna').map(({wk,u})=>Object.assign(base(wk,u), {[t('gaenge')]:numOrBlank(u.gaenge), [t('erledigt')]:isUnitDone('sauna',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
     gewicht: sortedUnits('gewicht').map(({wk,u})=>Object.assign(base(wk,u), {[t('gewicht')+' (kg)']:numOrBlank(u.gewicht), [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''}))
@@ -4110,13 +4198,14 @@ function exportCsv(){
   const sep = currentLang==='de' ? ';' : ',';
   const fmtNum = v => v==='' ? '' : (currentLang==='de' ? String(v).replace('.', ',') : String(v));
   const cell = v => { const s = String(v??''); return /[";,\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-  const header = [t('kategorie'), t('woche'), t('datum'), t('wochentag'), t('zielKm'), t('gelaufenKm'), t('gaenge'), t('gewicht')+' (kg)', t('erledigt'), t('erledigtAm'), t('notiz')];
+  const header = [t('kategorie'), t('woche'), t('datum'), t('wochentag'), t('zielKm'), t('gelaufenKm'), t('gaenge'), t('gewicht')+' (kg)', t('muskelgruppen'), t('erledigt'), t('erledigtAm'), t('notiz')];
   const lines = [header.map(cell).join(sep)];
   ALL_CATS.forEach(cat=>sortedUnits(cat).forEach(({wk,u})=>{
     lines.push([
       t('nav'+capCat(cat)), wk.w, u.date?fmt(u.date):'', weekdayAbbr(u.date),
       cat==='lauf'?fmtNum(numOrBlank(u.planKm)):'', cat==='lauf'?fmtNum(numOrBlank(u.actualKm)):'',
       cat==='sauna'?fmtNum(numOrBlank(u.gaenge)):'', cat==='gewicht'?fmtNum(numOrBlank(u.gewicht)):'',
+      cat==='kraft'?muscleText(u):'',
       isUnitDone(cat,u)?t('jaWort'):t('neinWort'), u.doneDate?fmt(u.doneDate):'', u.note||''
     ].map(cell).join(sep));
   }));
