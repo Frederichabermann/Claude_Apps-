@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Training Log">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Training Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1244,6 +1245,7 @@ const I18N = {
     address: 'Adresse', addressPh: 'Straße, PLZ Ort', photoChoose: 'Foto wählen', remove: 'Entfernen', edit: 'Bearbeiten',
     eintragen: 'Eintragen', ageYears: '{n} Jahre', profileHint: 'Tippe hier, um dein Profil anzulegen',
     photoError: 'Foto konnte nicht geladen werden', weightSaved: 'Gewicht eingetragen', weightOutside: 'Datum liegt außerhalb des Trainingszeitraums', weightNone: 'Noch kein Gewicht eingetragen', weightAt: 'am {d}',
+    syncOffline: 'Offline – Änderungen sind gespeichert und werden synchronisiert, sobald du wieder online bist.',
     autoSync: 'Automatisch synchronisieren', autoSyncDesc: 'Änderungen werden nach wenigen Sekunden hochgeladen. Beim Öffnen der App wird der neueste Stand geladen.',
     syncPending: 'Änderungen werden gleich synchronisiert …',
     templates: 'Vorlagen', tplDesc: 'Erscheinen als Schnellauswahl unter leeren Notiz- bzw. Fokus-Feldern – ein Tipp übernimmt sie.',
@@ -1406,6 +1408,7 @@ const I18N = {
     address: 'Address', addressPh: 'Street, ZIP City', photoChoose: 'Choose photo', remove: 'Remove', edit: 'Edit',
     eintragen: 'Add', ageYears: '{n} years', profileHint: 'Tap here to set up your profile',
     photoError: 'Could not load photo', weightSaved: 'Weight saved', weightOutside: 'Date is outside the training period', weightNone: 'No weight logged yet', weightAt: 'on {d}',
+    syncOffline: 'Offline – changes are saved and will sync once you are back online.',
     autoSync: 'Sync automatically', autoSyncDesc: 'Changes are uploaded after a few seconds. The latest version is loaded when you open the app.',
     syncPending: 'Changes will sync shortly …',
     templates: 'Templates', tplDesc: 'Shown as quick picks below empty note/focus fields – one tap fills them in.',
@@ -1893,8 +1896,16 @@ function scheduleAutoPush(){
   const ind = document.getElementById('syncIndicator');
   if(ind && !pushInFlight){ ind.classList.remove('ok','error','busy'); ind.classList.add('pending'); ind.title = t('syncPending'); }
 }
+let offlinePending = false;
+function markOfflinePending(){
+  offlinePending = true;
+  const ind = document.getElementById('syncIndicator');
+  if(ind){ ind.classList.remove('ok','error','busy'); ind.classList.add('pending'); ind.title = t('syncOffline'); }
+  const st = document.getElementById('syncStatus'); if(st) st.textContent = t('syncOffline');
+}
 async function runAutoPush(){
   autoPushTimer = null;
+  if(!navigator.onLine){ markOfflinePending(); return; }   // saved locally; goes up once back online
   if(pushInFlight){ pushQueued = true; return; }
   pushInFlight = true;
   document.getElementById('syncIndicator').classList.remove('pending');
@@ -1908,7 +1919,7 @@ function flushAutoPush(){
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState === 'hidden'){ flushAutoPush(); return; }
   // back in the foreground: fetch what other devices may have uploaded in the meantime
-  if(syncReady && autoSyncEnabled() && getSyncToken() && getSyncGistId() && !autoPushTimer && !pushInFlight && Date.now() - lastPullAt > 30000){
+  if(navigator.onLine && syncReady && autoSyncEnabled() && getSyncToken() && getSyncGistId() && !autoPushTimer && !pushInFlight && Date.now() - lastPullAt > 30000){
     pullFromGist(true);
   }
 });
@@ -4150,7 +4161,20 @@ autoSyncToggle.addEventListener('change', ()=>{
 });
 
 loadState();
-if(getSyncToken() && getSyncGistId()){
+// back online: upload what was saved offline, then fetch what other devices changed
+window.addEventListener('online', ()=>{
+  if(!getSyncToken() || !autoSyncEnabled()) return;
+  syncReady = true;
+  if(offlinePending || autoPushTimer){ offlinePending = false; clearTimeout(autoPushTimer); runAutoPush(); }   // the upload merges the Gist's changes in first
+  else if(getSyncGistId()) pullFromGist(true);
+});
+window.addEventListener('offline', ()=>{ if(getSyncToken() && autoSyncEnabled()) markOfflinePending(); });
+
+if(getSyncToken() && getSyncGistId() && !navigator.onLine){
+  // started without network: work locally, sync once online again
+  syncReady = true;
+  markOfflinePending();
+} else if(getSyncToken() && getSyncGistId()){
   // auto-sync only starts after the startup check, so an outdated local copy never overwrites newer data in the Gist
   pullFromGist(true).finally(()=>{
     syncReady = true;
@@ -4158,6 +4182,11 @@ if(getSyncToken() && getSyncGistId()){
   });
 } else {
   syncReady = true;
+}
+
+// ---------------- Offline support (service worker; only over http/https, e.g. GitHub Pages) ----------------
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(err=>console.warn('SW', err)); });
 }
 </script>
 </body>
