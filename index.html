@@ -287,6 +287,26 @@
   .muscle-chip{height:36px;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line-2));background:var(--surface);color:var(--text-dim);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .1s;}
   .muscle-chip:active{transform:scale(.95);}
   .muscle-chip.active{background:var(--c);border-color:var(--c);color:#0b0d10;}
+  .muscle-card{padding:16px 16px 14px;margin-top:12px;}
+  .mc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px;}
+  .mc-head h3{margin:0;font-size:14px;font-weight:600;}
+  .mc-head span{font-size:12px;color:var(--text-dim);}
+  .mc-rows{display:grid;grid-template-columns:auto 1fr auto auto;gap:9px 10px;align-items:center;}
+  .mc-row{display:contents;}
+  .mc-name{font-size:13px;font-weight:600;}
+  .mc-bar{position:relative;height:10px;border-radius:5px;background:var(--surface-3);overflow:hidden;min-width:60px;}
+  .mc-plan,.mc-done{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .5s var(--ease);}
+  .mc-plan{background:color-mix(in srgb,var(--c) 28%,transparent);}
+  .mc-done{background:var(--c);}
+  .mc-num{font-size:13px;font-weight:700;text-align:right;min-width:36px;}
+  .mc-num small{color:var(--text-faint);font-weight:600;}
+  .mc-last{font-size:11.5px;color:var(--text-dim);text-align:right;white-space:nowrap;min-width:64px;}
+  .mc-last.stale{color:var(--under);}
+  .mc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11.5px;color:var(--text-faint);}
+  .mc-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .mc-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .lg-done{background:var(--c);}
+  .lg-plan{background:color-mix(in srgb,var(--c) 28%,transparent);}
   .week-copy{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-dim);display:inline-grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:transform .1s,color .15s;}
   .week-copy svg{width:16px;height:16px;}
   .week-copy:active{transform:scale(.92);}
@@ -690,6 +710,7 @@
       <select id="statScope" class="select-pill" aria-label="Zeitraum"></select>
     </div>
     <div class="stat-grid" id="statGrid"></div>
+    <div class="card muscle-card" id="muscleStats" data-cat="kraft"></div>
 
     <div class="section-head" id="spotlightSection">
       <div>
@@ -1233,6 +1254,7 @@ const I18N = {
     removed: 'Einheit entfernt', undo: 'Rückgängig',
     imgEditTitle: 'Titelbild anpassen', imgDragHint: 'Ziehen zum Verschieben · Zwei Finger oder Regler zum Zoomen',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Breit', allesErledigt: 'Alles erledigt',
+    muscleUntilToday: 'Gesamt bis heute', muscleNever: 'noch nie', muscleDaysAgo: 'vor {n} T.', muscleLastHint: 'rechts: zuletzt trainiert (rot = über 10 Tage)', geplant: 'geplant',
     muskelgruppen: 'Muskelgruppen', muscle_brust: 'Brust', muscle_ruecken: 'Rücken', muscle_schulter: 'Schulter', muscle_beine: 'Beine', muscle_bauch: 'Bauch', muscle_trizeps: 'Trizeps', muscle_bizeps: 'Bizeps',
     copyWeek: 'Woche kopieren', copyTarget: 'Ziel', copyToWeek: 'In Woche', copyRepeat: 'Wie viele Wochen nacheinander', copyWhat: 'Was',
     copyExisting: 'Vorhandene Einheiten im Ziel', copyReplace: 'Ersetzen', copyAdd: 'Ergänzen', copyDo: 'Kopieren',
@@ -1397,6 +1419,7 @@ const I18N = {
     removed: 'Session removed', undo: 'Undo',
     imgEditTitle: 'Adjust cover photo', imgDragHint: 'Drag to move · pinch or slider to zoom',
     format: 'Format', fmtOriginal: 'Original', fmtWide: 'Wide', allesErledigt: 'All done',
+    muscleUntilToday: 'Total until today', muscleNever: 'never', muscleDaysAgo: '{n} d ago', muscleLastHint: 'right: last trained (red = over 10 days)', geplant: 'planned',
     muskelgruppen: 'Muscle groups', muscle_brust: 'Chest', muscle_ruecken: 'Back', muscle_schulter: 'Shoulders', muscle_beine: 'Legs', muscle_bauch: 'Abs', muscle_trizeps: 'Triceps', muscle_bizeps: 'Biceps',
     copyWeek: 'Copy week', copyTarget: 'Target', copyToWeek: 'To week', copyRepeat: 'How many weeks in a row', copyWhat: 'What',
     copyExisting: 'Existing entries in target', copyReplace: 'Replace', copyAdd: 'Add', copyDo: 'Copy',
@@ -2539,6 +2562,7 @@ function renderStats(){
     </div>`).join('');
     grid.dataset.lang = currentLang;
   }
+  renderMuscleStats();
   cards.forEach((c,i)=>{
     const el = grid.children[i];
     const p = c.t ? Math.round(c.d/c.t*100) : null;
@@ -2546,6 +2570,43 @@ function renderStats(){
     el.querySelector('.sub').textContent = `${c.d} / ${c.t} ${t('einheiten')}`;
     setRing(el.querySelector('svg'), p||0);
   });
+}
+
+// ---------------- Kraft by muscle group ----------------
+function renderMuscleStats(){
+  const box = document.getElementById('muscleStats');
+  if(!box) return;
+  const today = todayISO();
+  const scopeWeeks = statScope==='all' ? weeks : weeks.filter(w=>String(w.w)===String(statScope));
+  const stats = Object.fromEntries(MUSCLES.map(m=>[m, {done:0, planned:0, last:''}]));
+  scopeWeeks.forEach(wk=>(state.units.kraft[wk.w]||[]).forEach(u=>{
+    if(statScope==='all' && (u.date||'') > today) return;   // overall view: only up to today
+    (u.muscles||[]).forEach(m=>{ if(!stats[m]) return; stats[m].planned++; if(u.done) stats[m].done++; });
+  }));
+  // last time trained: across all weeks, independent of the selected period
+  Object.values(state.units.kraft||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    if(!u.done) return;
+    const d = u.doneDate || u.date;
+    if(!d || d > today) return;
+    (u.muscles||[]).forEach(m=>{ if(stats[m] && d > stats[m].last) stats[m].last = d; });
+  }));
+  const max = Math.max(1, ...MUSCLES.map(m=>stats[m].planned));
+  const daysAgo = d => Math.round((new Date(today+'T00:00:00Z') - new Date(d+'T00:00:00Z')) / 86400000);
+  const lastTxt = d => !d ? t('muscleNever') : daysAgo(d)===0 ? t('heute') : t('muscleDaysAgo',{n:daysAgo(d)});
+  const scopeLbl = statScope==='all' ? t('muscleUntilToday') : `${t('woche')} ${statScope}`;
+  box.innerHTML = `<div class="mc-head"><h3>${t('muskelgruppen')}</h3><span>${scopeLbl}</span></div>
+    <div class="mc-rows">` + MUSCLES.map(m=>{
+      const st = stats[m];
+      const wPlan = st.planned/max*100, wDone = st.done/max*100;
+      const stale = st.last ? daysAgo(st.last) > 10 : true;
+      return `<div class="mc-row">
+        <span class="mc-name">${muscleLabel(m)}</span>
+        <div class="mc-bar"><div class="mc-plan" style="width:${wPlan}%"></div><div class="mc-done" style="width:${wDone}%"></div></div>
+        <span class="mc-num num">${st.done}<small>/${st.planned}</small></span>
+        <span class="mc-last ${stale?'stale':''}">${lastTxt(st.last)}</span>
+      </div>`;
+    }).join('') + `</div>
+    <div class="mc-legend"><span><i class="lg-done"></i>${t('erledigt')}</span><span><i class="lg-plan"></i>${t('geplant')}</span><span>${t('muscleLastHint')}</span></div>`;
 }
 
 // ---------------- Spotlight (selected week) ----------------
