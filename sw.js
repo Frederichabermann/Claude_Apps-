@@ -3,7 +3,7 @@
 // with the cached copy as fallback when there is no connection.
 // Fonts and the Excel library are served from cache and refreshed in the background.
 // GitHub API calls (sync) are never cached.
-const CACHE = 'training-log-v1';
+const CACHE = 'training-log-v2';
 const CORE = ['./', './index.html', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',

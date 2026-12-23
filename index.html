@@ -290,7 +290,7 @@
   .mchart-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 12px;padding-bottom:2px;}
   .mchart-chips::-webkit-scrollbar{display:none;}
   .mchart-chip{flex:none;}
-  .mchart-chip.active{background:var(--kraft);border-color:var(--kraft);color:#0b0d10;}
+  .mchart-chip.active{background:var(--c);border-color:var(--c);color:#0b0d10;}
   .week-copy{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-dim);display:inline-grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:transform .1s,color .15s;}
   .week-copy svg{width:16px;height:16px;}
   .week-copy:active{transform:scale(.92);}
@@ -723,8 +723,9 @@
       <div class="mchart-chips" id="muscleChartChips"></div>
       <div id="yearChartMuskel"></div>
     </div>
-    <div class="card chart-card" style="margin-top:12px;">
+    <div class="card chart-card" data-cat="flex" style="margin-top:12px;">
       <div class="year-chart-title" data-i18n="chartTitleFlex">Flexibles Training — Geplant vs. Erledigt</div>
+      <div class="mchart-chips" id="sportChartChips"></div>
       <div id="yearChartFlex"></div>
     </div>
     <div class="card chart-card" style="margin-top:12px;">
@@ -1143,7 +1144,8 @@ const I18N = {
     jahresuebersicht: 'Jahresübersicht',
     chartTitleLauf: 'Ausdauertraining — Ziel (km) vs. Gelaufen (km)',
     chartTitleKraft: 'Krafttraining — Geplant vs. Erledigt',
-    alleMuskeln: 'Alle',
+    alleMuskeln: 'Alle', alleSportarten: 'Alle', sportarten: 'Sportarten', phFlexNote: 'optional, z. B. Yoga, Schwimmen',
+    sport_fussball: 'Fußball', sport_padel: 'Padel', sport_tennis: 'Tennis', sport_bouldern: 'Bouldern', sport_squash: 'Squash', sport_basketball: 'Basketball', sport_gym: 'GYM-Kurs', sport_boxen: 'Boxen', sport_thaiboxen: 'Thai-Boxen', sport_ringen: 'Ringen', sport_mma: 'MMA',
     chartTitleFlex: 'Flexibles Training — Geplant vs. Erledigt',
     chartTitleSauna: 'Sauna — Erledigte Gänge',
     chartTitleGewicht: 'Gewicht — Ø Gewicht pro Monat',
@@ -1308,7 +1310,8 @@ const I18N = {
     jahresuebersicht: 'Yearly overview',
     chartTitleLauf: 'Endurance Training — Target (km) vs. Completed (km)',
     chartTitleKraft: 'Strength Training — Planned vs. Done',
-    alleMuskeln: 'All',
+    alleMuskeln: 'All', alleSportarten: 'All', sportarten: 'Sports', phFlexNote: 'optional, e.g. yoga, swimming',
+    sport_fussball: 'Football', sport_padel: 'Padel', sport_tennis: 'Tennis', sport_bouldern: 'Bouldering', sport_squash: 'Squash', sport_basketball: 'Basketball', sport_gym: 'Gym class', sport_boxen: 'Boxing', sport_thaiboxen: 'Muay Thai', sport_ringen: 'Wrestling', sport_mma: 'MMA',
     chartTitleFlex: 'Flexible Training — Planned vs. Done',
     chartTitleSauna: 'Sauna — Completed rounds',
     chartTitleGewicht: 'Weight — Avg. weight per month',
@@ -1634,7 +1637,7 @@ async function loadState(){
   }
 
   const materialized = ensureUnits();
-  const migrated = migrateKraftMuscles();
+  const migrated = migrateKraftMuscles() | migrateFlexSports();
   if(didFix || materialized || migrated) saveState();
   updateDateRangeLabel();
   document.getElementById("loadStatus").textContent = t('planStatus',{n:weeks.length});
@@ -1645,7 +1648,7 @@ function saveState(){
   state.windowEnd = WINDOW_END;
   state.updatedAt = Date.now();
   normalizeUnitIds();
-  migrateKraftMuscles();
+  migrateKraftMuscles(); migrateFlexSports();
   trackChanges();
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ console.error("Speichern fehlgeschlagen", e); }
@@ -1971,7 +1974,7 @@ function addUnit(cat,week,keepInWeek){
   let newUnit;
   if(cat==='lauf') newUnit = {id, date:today, planKm:'', actualKm:'', note:''};
   else if(cat==='kraft') newUnit = {id, date:today, muscles:[], note:'', done:false, doneDate:''};
-  else if(cat==='flex') newUnit = {id, date:today, note:'', done:false, doneDate:''};
+  else if(cat==='flex') newUnit = {id, date:today, sports:[], note:'', done:false, doneDate:''};
   else if(cat==='gewicht') newUnit = {id, date:today, gewicht:'', doneDate:'', note:''};
   else newUnit = {id, date:today, gaenge:'0', doneDate:''};
   if(!state.units[cat][week]) state.units[cat][week] = [];
@@ -2178,7 +2181,7 @@ const TEMPLATE_CATS = ['lauf','kraft','flex'];
 function suggestTemplates(cat){
   const counts = new Map();
   Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{
-    const n = cat==='kraft' ? muscleText(Array.isArray(u.muscles) ? u : {muscles:parseMuscles(u.note).muscles}) : (u.note||'').trim();
+    const n = TAGS[cat] ? tagText(cat, Array.isArray(u[TAGS[cat].field]) ? u : {[TAGS[cat].field]:parseTags(cat,u.note).tags}) : (u.note||'').trim();
     if(!n) return;
     const e = counts.get(n) || {n:0, km:{}};
     e.n++;
@@ -2198,7 +2201,7 @@ function getTemplates(cat){
 }
 function tplLabelHtml(tp){ return `${escHtml(tp.note)}${tp.planKm!==undefined && tp.planKm!==''?`<small>${fmtKm(parseFloat(tp.planKm))} km</small>`:''}`; }
 function templateChipsHtml(cat, u){
-  if(!TEMPLATE_CATS.includes(cat) || (cat!=='kraft' && (u.note||'').trim())) return '';
+  if(!TEMPLATE_CATS.includes(cat) || (!TAGS[cat] && (u.note||'').trim())) return '';
   const tpls = getTemplates(cat);
   if(!tpls.length) return '';
   return `<div class="tpl-chips u-wide">${tpls.map(tp=>`<button type="button" class="tpl-chip" data-tpl="${tp.id}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
@@ -2218,7 +2221,7 @@ function applyTemplate(cat, week, id, tplId){
   const u = findUnit(cat, week, id);
   if(!tp || !u) return;
   const patch = {note: tp.note};
-  if(cat==='kraft'){ const r = parseMuscles(tp.note); patch.muscles = r.muscles; patch.note = r.rest || u.note || ''; }
+  if(TAGS[cat]){ const r = parseTags(cat, tp.note); patch[TAGS[cat].field] = r.tags; patch.note = r.rest || u.note || ''; }
   if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!=='' && (u.planKm===''||u.planKm===undefined||u.planKm===null)) patch.planKm = tp.planKm;
   Object.assign(u, patch);
   saveState(); renderAll(); flashUnit(id); haptic(8);
@@ -2275,21 +2278,55 @@ const MUSCLE_RX = {
   trizeps: /\btri[zc]eps\b/i,
   bizeps: /\bbi[zc]eps\b/i
 };
-function muscleLabel(m){ return t('muscle_'+m); }
-function muscleText(u){ return (u.muscles||[]).map(muscleLabel).join(' · '); }
-// "Rücken · Bizeps · Bauch" → {muscles:[...], rest:''}; words that are no muscle group stay as note
-function parseMuscles(text, strict){
-  const muscles = [], rest = [];
+// ---------------- Flex: sport types ----------------
+const SPORTS = ['fussball','padel','tennis','bouldern','squash','basketball','gym','boxen','thaiboxen','ringen','mma'];
+const SPORT_RX = {
+  fussball: /fu(ss|ß)ball|\bsoccer\b|\bfootball\b/i,
+  padel: /\bpadel\b/i,
+  tennis: /(?<!tisch)\btennis\b/i,
+  bouldern: /\bboulder(n|ing)?\b/i,
+  squash: /\bsquash\b/i,
+  basketball: /basket ?ball/i,
+  gym: /\bgym[- ]?(kurs|class|course)?\b|\b(fitness|sport)kurs\b/i,
+  thaiboxen: /thai[- ]?box(en|ing)?|muay[- ]?thai/i,
+  boxen: /\bbox(en|ing|training)?\b/i,
+  ringen: /\bringen\b|\bwrestling\b/i,
+  mma: /\bmma\b/i
+};
+// per category: which field holds the chips, the allowed values and how they are found in old note text
+const TAGS = {
+  kraft: {field:'muscles', list:MUSCLES, rx:MUSCLE_RX, order:MUSCLES, prefix:'muscle_', title:'muskelgruppen', allKey:'alleMuskeln'},
+  flex:  {field:'sports', list:SPORTS, rx:SPORT_RX, order:['fussball','padel','tennis','bouldern','squash','basketball','gym','thaiboxen','boxen','ringen','mma'], prefix:'sport_', title:'sportarten', allKey:'alleSportarten'}
+};
+function tagLabel(cat, v){ return t(TAGS[cat].prefix+v); }
+function tagText(cat, u){ return ((u && u[TAGS[cat].field])||[]).map(v=>tagLabel(cat,v)).join(' · '); }
+// "Rücken · Bizeps · Bauch" → {tags:[...], rest:''}; words that match nothing stay as note
+function parseTags(cat, text, strict){
+  const cfg = TAGS[cat], tags = [], rest = [];
   String(text||'').split(/[·,+\/&;|]|\s+und\s+|\s+and\s+|\s-\s/i).map(x=>x.trim()).filter(Boolean).forEach(tok=>{
     let left = tok;
     const found = [];
-    MUSCLES.forEach(m=>{ if(MUSCLE_RX[m].test(left)){ found.push(m); left = left.replace(MUSCLE_RX[m], ' '); } });
-    const pure = found.length && !/[a-zäöüß0-9]/i.test(left.replace(/\s+/g,''));
-    // strict: only words that are nothing but a muscle group move over (e.g. "Schulter", not "kein Bauch heute")
-    if(!strict || pure) found.forEach(m=>{ if(!muscles.includes(m)) muscles.push(m); });
+    cfg.order.forEach(m=>{ if(cfg.rx[m].test(left)){ found.push(m); left = left.replace(cfg.rx[m], ' '); } });
+    const pure = found.length && !/[a-zäöüß0-9]/i.test(left.replace(/[\s-]+/g,''));
+    // strict: only words that are nothing but a tag move over (e.g. "Schulter", not "kein Bauch heute")
+    if(!strict || pure) found.forEach(m=>{ if(!tags.includes(m)) tags.push(m); });
     if(!pure) rest.push(tok);
   });
-  return {muscles: MUSCLES.filter(m=>muscles.includes(m)), rest: rest.join(' · ')};
+  return {tags: cfg.list.filter(m=>tags.includes(m)), rest: rest.join(' · ')};
+}
+function muscleLabel(m){ return tagLabel('kraft', m); }
+function muscleText(u){ return tagText('kraft', u); }
+function parseMuscles(text, strict){ const r = parseTags('kraft', text, strict); return {muscles:r.tags, rest:r.rest}; }
+// every Flex entry without a sport list gets one, taken from its note text (same result on every device)
+function migrateFlexSports(){
+  let changed = false;
+  Object.values(state.units.flex||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    if(Array.isArray(u.sports)) return;
+    const r = parseTags('flex', u.note);
+    u.sports = r.tags; u.note = r.rest;
+    changed = true;
+  }));
+  return changed;
 }
 // every Kraft entry without a muscle list gets one, taken from its note text (same result on every device)
 function migrateKraftMuscles(){
@@ -2312,30 +2349,32 @@ function migrateKraftMuscles(){
   if(v2){ state.muscleSchema = 2; changed = true; }
   return changed;
 }
-function muscleChipsHtml(selected, extraAttrs){
-  return `<div class="muscle-chips" ${extraAttrs||''}>` + MUSCLES.map(m=>`<button type="button" class="muscle-chip ${selected.includes(m)?'active':''}" data-m="${m}" aria-pressed="${selected.includes(m)}">${muscleLabel(m)}</button>`).join('') + `</div>`;
+function tagChipsHtml(cat, selected){
+  return `<div class="muscle-chips">` + TAGS[cat].list.map(m=>`<button type="button" class="muscle-chip ${selected.includes(m)?'active':''}" data-m="${m}" aria-pressed="${selected.includes(m)}">${tagLabel(cat,m)}</button>`).join('') + `</div>`;
 }
+function muscleChipsHtml(selected){ return tagChipsHtml('kraft', selected); }
 function toggleMuscle(cat, week, id, m){
-  const u = findUnit(cat, week, id);
-  if(!u) return;
-  const set = new Set(u.muscles||[]);
+  const u = findUnit(cat, week, id), cfg = TAGS[cat];
+  if(!u || !cfg) return;
+  const set = new Set(u[cfg.field]||[]);
   set.has(m) ? set.delete(m) : set.add(m);
-  u.muscles = MUSCLES.filter(x=>set.has(x));
+  u[cfg.field] = cfg.list.filter(x=>set.has(x));
   saveState(); renderAll(); haptic(6);
 }
-function kraftUnitRow(wk,u,opts){
-  const sel = u.muscles || [];
-  return `<div ${rowAttrs('kraft',wk,u,isUnitDone('kraft',u)?'status-over':'')}>
-    ${unitHeadHtml('kraft',u,opts,checkBtnHtml('kraft',u.done))}
+function tagUnitRow(cat,wk,u,opts){
+  const sel = u[TAGS[cat].field] || [];
+  return `<div ${rowAttrs(cat,wk,u,isUnitDone(cat,u)?'status-over':'')}>
+    ${unitHeadHtml(cat,u,opts,checkBtnHtml(cat,u.done))}
     <div class="u-grid">
-      ${fieldHtml(t('muskelgruppen'), muscleChipsHtml(sel), 'u-wide', 'div')}
-      ${!sel.length ? templateChipsHtml('kraft', u) : ''}
-      ${fieldHtml(t('notiz'), `<textarea class="u-note" rows="1" placeholder="${t('phOptional')}">${escHtml(u.note)}</textarea>`, 'u-wide')}
+      ${fieldHtml(t(TAGS[cat].title), tagChipsHtml(cat, sel), 'u-wide', 'div')}
+      ${!sel.length ? templateChipsHtml(cat, u) : ''}
+      ${fieldHtml(t('notiz'), `<textarea class="u-note" rows="1" placeholder="${cat==='flex' ? t('phFlexNote') : t('phOptional')}">${escHtml(u.note)}</textarea>`, 'u-wide')}
       ${doneDateFieldHtml(u)}
     </div>
   </div>`;
 }
-function flexUnitRow(wk,u,opts){ return checkUnitRow('flex', wk, u, opts, t('training'), t('phFlex')); }
+function kraftUnitRow(wk,u,opts){ return tagUnitRow('kraft',wk,u,opts); }
+function flexUnitRow(wk,u,opts){ return tagUnitRow('flex',wk,u,opts); }
 function checkUnitRow(cat, wk, u, opts, noteLabel, ph){
   return `<div ${rowAttrs(cat,wk,u,isUnitDone(cat,u)?'status-over':'')}>
     ${unitHeadHtml(cat,u,opts,checkBtnHtml(cat,u.done))}
@@ -2652,7 +2691,7 @@ function getYearsInPlan(){
   return Array.from(set).sort();
 }
 function aggregateYearData(year){
-  const months = Array.from({length:12},()=>({muscles:Object.fromEntries(MUSCLES.map(x=>[x,{p:0,d:0}])), musclePlan:0, muscleDone:0, planKm:0, actualKm:0, kraftPlan:0, kraftDone:0, flexPlan:0, flexDone:0, saunaDone:0, gewichtSum:0, gewichtCount:0, gewichtAvg:0}));
+  const months = Array.from({length:12},()=>({muscles:Object.fromEntries(MUSCLES.map(x=>[x,{p:0,d:0}])), sports:Object.fromEntries(SPORTS.map(x=>[x,{p:0,d:0}])), musclePlan:0, muscleDone:0, sportPlan:0, sportDone:0, planKm:0, actualKm:0, kraftPlan:0, kraftDone:0, flexPlan:0, flexDone:0, saunaDone:0, gewichtSum:0, gewichtCount:0, gewichtAvg:0}));
   Object.values(state.units.lauf||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!u.date || u.date.slice(0,4)!==year) return;
     const m = parseInt(u.date.slice(5,7),10)-1;
@@ -2671,6 +2710,7 @@ function aggregateYearData(year){
     const m = parseInt(u.date.slice(5,7),10)-1;
     months[m].flexPlan++;
     if(isUnitDone('flex',u)) months[m].flexDone++;
+    (u.sports||[]).forEach(x=>{ const c = months[m].sports[x]; if(!c) return; c.p++; if(isUnitDone('flex',u)) c.d++; });
   }));
   Object.values(state.units.sauna||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!u.date || u.date.slice(0,4)!==year) return;
@@ -2769,13 +2809,14 @@ function chartLegend(series){
 }
 function chartDefs(){
   const fk = v => fmtKm(v), fc = v => String(v);
-  const mSuffix = muscleChartSel==='all' ? '' : ' · ' + muscleLabel(muscleChartSel);
+  const mSuffix = tagChartSel.kraft==='all' ? '' : ' · ' + tagLabel('kraft', tagChartSel.kraft);
+  const sSuffix = tagChartSel.flex==='all' ? '' : ' · ' + tagLabel('flex', tagChartSel.flex);
   return {
     lauf:{el:'yearChartLauf', type:'bar', fmt:fk, unit:' km',
       series:[{key:'planKm',color:'var(--lauf)',label:t('chartZiel')},{key:'actualKm',color:'var(--done)',label:t('chartGelaufen')}],
       totals:['kmZiel','kmGelaufen']},
     flex:{el:'yearChartFlex', type:'bar', fmt:fc, unit:'',
-      series:[{key:'flexPlan',color:'var(--flex)',label:t('chartGeplant')},{key:'flexDone',color:'var(--done)',label:t('chartErledigt')}],
+      series:[{key:'sportPlan',color:'color-mix(in srgb,var(--flex) 45%,var(--surface-3))',label:t('chartGeplant')+sSuffix},{key:'sportDone',color:'var(--flex)',label:t('chartErledigt')+sSuffix}],
       totals:['geplantWort','erledigtWort']},
     sauna:{el:'yearChartSauna', type:'bar', fmt:fc, unit:' '+t('gaenge'),
       series:[{key:'saunaDone',color:'var(--sauna)',label:`${t('chartErledigt')} (${t('gaenge')})`}]},
@@ -2786,11 +2827,11 @@ function chartDefs(){
       series:[{key:'gewichtAvg',color:'var(--gewicht)',label:t('gewichtAvgLabel')}]}
   };
 }
-let muscleChartSel = 'all';
-function renderMuscleChartChips(){
-  const box = document.getElementById('muscleChartChips');
+const tagChartSel = {kraft:'all', flex:'all'};
+function renderTagChartChips(cat){
+  const box = document.getElementById(cat==='kraft' ? 'muscleChartChips' : 'sportChartChips');
   if(!box) return;
-  box.innerHTML = ['all', ...MUSCLES].map(m=>`<button class="chip mchart-chip ${m===muscleChartSel?'active':''}" data-m="${m}">${m==='all' ? t('alleMuskeln') : muscleLabel(m)}</button>`).join('');
+  box.innerHTML = ['all', ...TAGS[cat].list].map(m=>`<button class="chip mchart-chip ${m===tagChartSel[cat]?'active':''}" data-cat="${cat}" data-m="${m}">${m==='all' ? t(TAGS[cat].allKey) : tagLabel(cat,m)}</button>`).join('');
 }
 let selectedYear = null;
 let yearMonths = null;
@@ -2835,10 +2876,17 @@ function renderOneChart(id, animate){
   const sel = chartSel[id];
   if(id==='muskel'){
     yearMonths.forEach(mo=>{
-      const c = muscleChartSel==='all' ? {p:mo.kraftPlan, d:mo.kraftDone} : (mo.muscles[muscleChartSel] || {p:0,d:0});
+      const c = tagChartSel.kraft==='all' ? {p:mo.kraftPlan, d:mo.kraftDone} : (mo.muscles[tagChartSel.kraft] || {p:0,d:0});
       mo.musclePlan = c.p; mo.muscleDone = c.d;
     });
-    renderMuscleChartChips();
+    renderTagChartChips('kraft');
+  }
+  if(id==='flex'){
+    yearMonths.forEach(mo=>{
+      const c = tagChartSel.flex==='all' ? {p:mo.flexPlan, d:mo.flexDone} : (mo.sports[tagChartSel.flex] || {p:0,d:0});
+      mo.sportPlan = c.p; mo.sportDone = c.d;
+    });
+    renderTagChartChips('flex');
   }
   const svg = def.type==='line'
     ? svgLineChart(yearMonths, def, id, width, sel, animate)
@@ -2949,10 +2997,8 @@ function bulkDayBlockHtml(cat, mode, day, saved){
   if(cat==='lauf'){
     fields = bulkFieldHtml(t('zielKm'),'number',`bulk-zielkm-${day}`,{step:'0.1',placeholder:'km',value:esc(saved.zielkm)}) +
              bulkFieldHtml(t('notiz'),'text',`bulk-notiz-${day}`,{placeholder:t('phOptional'),value:esc(saved.notiz)});
-  } else if(cat==='kraft'){
-    fields = `<div class="unit-field" style="flex:1 1 100%;"><span class="date-input-label">${t('muskelgruppen')}</span>${muscleChipsHtml(saved.muscles||[])}</div>`;
-  } else if(cat==='flex'){
-    fields = bulkFieldHtml(t('training'),'text',`bulk-fokus-${day}`,{placeholder:t('phFlex'),value:esc(saved.fokus)});
+  } else if(TAGS[cat]){
+    fields = `<div class="unit-field" style="flex:1 1 100%;"><span class="date-input-label">${t(TAGS[cat].title)}</span>${tagChipsHtml(cat, saved.tags||saved.muscles||[])}</div>`;
   } else if(cat==='gewicht'){
     fields = bulkFieldHtml(t('gewicht'),'number',`bulk-gewicht-${day}`,{min:'0',step:'0.1',placeholder:'kg',value:esc(saved.gewicht)});
     if(mode==='update') fields += bulkFieldHtml(t('notiz'),'text',`bulk-notiz-${day}`,{placeholder:t('phOptional'),value:esc(saved.notiz)});
@@ -2966,7 +3012,7 @@ function bulkTemplateChipsHtml(cat, day, saved){
   if(!TEMPLATE_CATS.includes(cat)) return '';
   const tpls = getTemplates(cat);
   if(!tpls.length) return '';
-  const cur = cat==='lauf' ? saved.notiz : cat==='kraft' ? null : saved.fokus;
+  const cur = cat==='lauf' ? saved.notiz : null;
   return `<div class="tpl-chips bulk-tpl">${tpls.map(tp=>`<button type="button" class="tpl-chip bulk-tpl-chip${cur && cur===tp.note?' active':''}" data-tpl="${tp.id}" data-day="${day}">${tplLabelHtml(tp)}</button>`).join('')}</div>`;
 }
 function applyBulkTemplate(chip){
@@ -2974,11 +3020,11 @@ function applyBulkTemplate(chip){
   const cat = formEl.dataset.cat, day = chip.dataset.day;
   const tp = getTemplates(cat).find(x=>x.id===chip.dataset.tpl);
   if(!tp) return;
-  if(cat==='kraft'){
-    const want = parseMuscles(tp.note).muscles;
+  if(TAGS[cat]){
+    const want = parseTags(cat, tp.note).tags;
     chip.closest('.bulk-day-block').querySelectorAll('.muscle-chip').forEach(c=>{ const on = want.includes(c.dataset.m); c.classList.toggle('active', on); c.setAttribute('aria-pressed', on); });
   }
-  const textEl = cat==='kraft' ? null : formEl.querySelector(cat==='lauf' ? `.bulk-notiz-${day}` : `.bulk-fokus-${day}`);
+  const textEl = cat==='lauf' ? formEl.querySelector(`.bulk-notiz-${day}`) : null;
   if(textEl) textEl.value = tp.note;
   if(cat==='lauf' && tp.planKm!==undefined && tp.planKm!==''){
     const kmEl = formEl.querySelector(`.bulk-zielkm-${day}`);
@@ -3000,10 +3046,8 @@ function captureBulkDayValues(cat, formEl){
         zielkm: (formEl.querySelector(`.bulk-zielkm-${day}`)||{}).value || '',
         notiz: (formEl.querySelector(`.bulk-notiz-${day}`)||{}).value || ''
       };
-    } else if(cat==='kraft'){
-      stored[day] = { muscles: Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) };
-    } else if(cat==='flex'){
-      stored[day] = { fokus: (formEl.querySelector(`.bulk-fokus-${day}`)||{}).value || '' };
+    } else if(TAGS[cat]){
+      stored[day] = { tags: Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) };
     } else if(cat==='gewicht'){
       stored[day] = {
         gewicht: (formEl.querySelector(`.bulk-gewicht-${day}`)||{}).value || '',
@@ -3087,13 +3131,9 @@ function readBulkContentForDay(cat, formEl, day){
     const zielRaw = zielEl ? zielEl.value : '';
     return {zielKm: zielRaw===''?'':parseFloat(zielRaw.replace(',','.')), notiz: notizEl?notizEl.value:''};
   }
-  if(cat==='kraft'){
+  if(TAGS[cat]){
     const block = formEl.querySelector(`.bulk-day-block[data-day="${day}"]`);
-    return {muscles: block ? Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) : []};
-  }
-  if(cat==='flex'){
-    const fokusEl = formEl.querySelector(`.bulk-fokus-${day}`);
-    return {fokus: fokusEl?fokusEl.value:''};
+    return {tags: block ? Array.from(block.querySelectorAll('.muscle-chip.active')).map(c=>c.dataset.m) : []};
   }
   if(cat==='gewicht'){
     const gewichtEl = formEl.querySelector(`.bulk-gewicht-${day}`);
@@ -3108,15 +3148,14 @@ function readBulkContentForDay(cat, formEl, day){
 }
 function buildBulkUnit(cat, date, content){
   if(cat==='lauf') return {id:uid(), date, planKm:content.zielKm, actualKm:'', doneDate:'', note:content.notiz||''};
-  if(cat==='kraft') return {id:uid(), date, muscles:content.muscles||[], note:'', done:false, doneDate:''};
-  if(cat==='flex') return {id:uid(), date, note:content.fokus||'', done:false, doneDate:''};
+  if(cat==='kraft') return {id:uid(), date, muscles:content.tags||[], note:'', done:false, doneDate:''};
+  if(cat==='flex') return {id:uid(), date, sports:content.tags||[], note:'', done:false, doneDate:''};
   if(cat==='gewicht') return {id:uid(), date, gewicht:content.gewicht, doneDate:'', note:content.notiz||''};
   return {id:uid(), date, gaenge:content.gaenge, doneDate:'', note:content.notiz||''};
 }
 function applyBulkContentToUnit(cat, unit, content){
   if(cat==='lauf'){ unit.planKm = content.zielKm; unit.note = content.notiz||''; }
-  else if(cat==='kraft'){ unit.muscles = content.muscles||[]; }
-  else if(cat==='flex'){ unit.note = content.fokus||''; }
+  else if(TAGS[cat]){ unit[TAGS[cat].field] = content.tags||[]; }
   else if(cat==='gewicht'){ unit.gewicht = content.gewicht; if(content.notiz!==undefined) unit.note = content.notiz||''; }
   else { if(!(content.gaenge===0 && parseInt(unit.gaenge,10)>0)) unit.gaenge = content.gaenge; if(content.notiz!==undefined) unit.note = content.notiz||''; }
 }
@@ -3250,7 +3289,7 @@ function copiedUnit(cat, u, date){
   const base = {id:uid(), date, note:u.note||''};
   if(cat==='lauf') return Object.assign(base, {planKm:u.planKm??'', actualKm:'', doneDate:''});
   if(cat==='kraft') return Object.assign(base, {muscles:(u.muscles||[]).slice(), done:false, doneDate:''});
-  if(cat==='flex') return Object.assign(base, {done:false, doneDate:''});
+  if(cat==='flex') return Object.assign(base, {sports:(u.sports||[]).slice(), done:false, doneDate:''});
   if(cat==='sauna') return Object.assign(base, {gaenge:'0', doneDate:''});
   return Object.assign(base, {gewicht:'', doneDate:''});
 }
@@ -3669,7 +3708,7 @@ document.getElementById('app').addEventListener('click', e=>{
     return;
   }
   const mcChip = e.target.closest('.mchart-chip');
-  if(mcChip){ muscleChartSel = mcChip.dataset.m; renderOneChart('muskel', true); return; }
+  if(mcChip){ const c = mcChip.dataset.cat; tagChartSel[c] = mcChip.dataset.m; renderOneChart(c==='kraft' ? 'muskel' : 'flex', true); return; }
   const yearChip = e.target.closest('.year-chip');
   if(yearChip){
     selectedYear = yearChip.dataset.year;
@@ -4185,7 +4224,7 @@ function exportRowsByCat(dateFn){
   return {
     lauf: sortedUnits('lauf').map(({wk,u})=>Object.assign(base(wk,u), {[t('zielKm')]:numOrBlank(u.planKm), [t('gelaufenKm')]:numOrBlank(u.actualKm), [t('erledigt')]:isUnitDone('lauf',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
     kraft: sortedUnits('kraft').map(({wk,u})=>Object.assign(base(wk,u), {[t('muskelgruppen')]:muscleText(u), [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
-    flex: sortedUnits('flex').map(({wk,u})=>Object.assign(base(wk,u), {[t('training')]:u.note||'', [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate)})),
+    flex: sortedUnits('flex').map(({wk,u})=>Object.assign(base(wk,u), {[t('sportarten')]:tagText('flex',u), [t('erledigt')]:u.done?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
     sauna: sortedUnits('sauna').map(({wk,u})=>Object.assign(base(wk,u), {[t('gaenge')]:numOrBlank(u.gaenge), [t('erledigt')]:isUnitDone('sauna',u)?yes:no, [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''})),
     gewicht: sortedUnits('gewicht').map(({wk,u})=>Object.assign(base(wk,u), {[t('gewicht')+' (kg)']:numOrBlank(u.gewicht), [t('erledigtAm')]:dateFn(u.doneDate), [t('notiz')]:u.note||''}))
   };
@@ -4233,14 +4272,14 @@ function exportCsv(){
   const sep = currentLang==='de' ? ';' : ',';
   const fmtNum = v => v==='' ? '' : (currentLang==='de' ? String(v).replace('.', ',') : String(v));
   const cell = v => { const s = String(v??''); return /[";,\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-  const header = [t('kategorie'), t('woche'), t('datum'), t('wochentag'), t('zielKm'), t('gelaufenKm'), t('gaenge'), t('gewicht')+' (kg)', t('muskelgruppen'), t('erledigt'), t('erledigtAm'), t('notiz')];
+  const header = [t('kategorie'), t('woche'), t('datum'), t('wochentag'), t('zielKm'), t('gelaufenKm'), t('gaenge'), t('gewicht')+' (kg)', t('muskelgruppen')+' / '+t('sportarten'), t('erledigt'), t('erledigtAm'), t('notiz')];
   const lines = [header.map(cell).join(sep)];
   ALL_CATS.forEach(cat=>sortedUnits(cat).forEach(({wk,u})=>{
     lines.push([
       t('nav'+capCat(cat)), wk.w, u.date?fmt(u.date):'', weekdayAbbr(u.date),
       cat==='lauf'?fmtNum(numOrBlank(u.planKm)):'', cat==='lauf'?fmtNum(numOrBlank(u.actualKm)):'',
       cat==='sauna'?fmtNum(numOrBlank(u.gaenge)):'', cat==='gewicht'?fmtNum(numOrBlank(u.gewicht)):'',
-      cat==='kraft'?muscleText(u):'',
+      TAGS[cat]?tagText(cat,u):'',
       isUnitDone(cat,u)?t('jaWort'):t('neinWort'), u.doneDate?fmt(u.doneDate):'', u.note||''
     ].map(cell).join(sep));
   }));
