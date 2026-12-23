@@ -569,6 +569,10 @@
   .tpl-del{width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--text-faint);cursor:pointer;font-size:13px;}
   .tpl-del:hover{color:var(--under);background:color-mix(in srgb,var(--under) 12%,transparent);}
   .tpl-add{display:flex;gap:8px;flex-wrap:wrap;}
+  .opt-box{margin-bottom:12px;}
+  .opt-item.opt-base{padding-right:12px;color:var(--text-dim);background:transparent;}
+  .opt-status:empty{display:none;}
+  .opt-status{margin-top:8px;}
   .tpl-add .inp{flex:1 1 180px;}
   .tpl-add .tpl-new-km{flex:0 0 84px;}
   .footer-note{font-size:12px;color:var(--text-faint);line-height:1.6;margin:0 4px;}
@@ -805,6 +809,13 @@
       <summary><svg class="tools-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span data-i18n="tools">Werkzeuge &amp; Infos</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tools-body">
         <div class="legend" data-i18n="legendKraft"></div>
+        <div class="sub-box opt-box" data-cat="kraft">
+          <div class="upload-title" data-i18n="optTitleKraft"></div>
+          <div class="upload-desc" style="margin-top:0" data-i18n="optDesc"></div>
+          <div class="tpl-list" id="optList-kraft"></div>
+          <div class="tpl-add"><input class="inp opt-new" type="text" data-i18n-placeholder="optNewPh" placeholder="Neue Option"><button class="btn btn-sm opt-add-btn" data-cat="kraft" data-i18n="tplAdd">+ Hinzufügen</button></div>
+          <div class="opt-status bulk-day-hint"></div>
+        </div>
         <div class="sub-box tpl-box" data-cat="kraft">
           <div class="upload-title" data-i18n="templates">Vorlagen</div>
           <div class="upload-desc" style="margin-top:0" data-i18n="tplDesc"></div>
@@ -833,6 +844,13 @@
       <summary><svg class="tools-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span data-i18n="tools">Werkzeuge &amp; Infos</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="tools-body">
         <div class="legend" data-i18n="legendFlex"></div>
+        <div class="sub-box opt-box" data-cat="flex">
+          <div class="upload-title" data-i18n="optTitleFlex"></div>
+          <div class="upload-desc" style="margin-top:0" data-i18n="optDesc"></div>
+          <div class="tpl-list" id="optList-flex"></div>
+          <div class="tpl-add"><input class="inp opt-new" type="text" data-i18n-placeholder="optNewPh" placeholder="Neue Option"><button class="btn btn-sm opt-add-btn" data-cat="flex" data-i18n="tplAdd">+ Hinzufügen</button></div>
+          <div class="opt-status bulk-day-hint"></div>
+        </div>
         <div class="sub-box tpl-box" data-cat="flex">
           <div class="upload-title" data-i18n="templates">Vorlagen</div>
           <div class="upload-desc" style="margin-top:0" data-i18n="tplDesc"></div>
@@ -1144,6 +1162,10 @@ const I18N = {
     jahresuebersicht: 'Jahresübersicht',
     chartTitleLauf: 'Ausdauertraining — Ziel (km) vs. Gelaufen (km)',
     chartTitleKraft: 'Krafttraining — Geplant vs. Erledigt',
+    sport_yoga: 'Yoga', optTitleKraft: 'Muskelgruppen verwalten', optTitleFlex: 'Sportarten verwalten',
+    optDesc: 'Eigene Optionen ergänzen – sie erscheinen in jeder Einheit, beim Wochen einfügen und im Diagramm. Passende Notizen werden automatisch übernommen.',
+    optNewPh: 'Neue Option, z. B. Schwimmen', optExists: 'Diese Option gibt es schon.', optMoved: '{n} Einheiten aus Notizen übernommen.',
+    optDelConfirm: '„{name}“ entfernen? Sie ist in {n} Einheiten ausgewählt – dort bleibt sie als Notiz erhalten.',
     alleMuskeln: 'Alle', alleSportarten: 'Alle', sportarten: 'Sportarten', phFlexNote: 'optional, z. B. Yoga, Schwimmen',
     sport_fussball: 'Fußball', sport_padel: 'Padel', sport_tennis: 'Tennis', sport_bouldern: 'Bouldern', sport_squash: 'Squash', sport_basketball: 'Basketball', sport_gym: 'GYM-Kurs', sport_boxen: 'Boxen', sport_thaiboxen: 'Thai-Boxen', sport_ringen: 'Ringen', sport_mma: 'MMA',
     chartTitleFlex: 'Flexibles Training — Geplant vs. Erledigt',
@@ -1310,6 +1332,10 @@ const I18N = {
     jahresuebersicht: 'Yearly overview',
     chartTitleLauf: 'Endurance Training — Target (km) vs. Completed (km)',
     chartTitleKraft: 'Strength Training — Planned vs. Done',
+    sport_yoga: 'Yoga', optTitleKraft: 'Manage muscle groups', optTitleFlex: 'Manage sports',
+    optDesc: 'Add your own options – they appear in every entry, in bulk insert and in the chart. Matching notes are picked up automatically.',
+    optNewPh: 'New option, e.g. swimming', optExists: 'This option already exists.', optMoved: '{n} entries picked up from notes.',
+    optDelConfirm: 'Remove “{name}”? It is selected in {n} entries – it stays there as a note.',
     alleMuskeln: 'All', alleSportarten: 'All', sportarten: 'Sports', phFlexNote: 'optional, e.g. yoga, swimming',
     sport_fussball: 'Football', sport_padel: 'Padel', sport_tennis: 'Tennis', sport_bouldern: 'Bouldering', sport_squash: 'Squash', sport_basketball: 'Basketball', sport_gym: 'Gym class', sport_boxen: 'Boxing', sport_thaiboxen: 'Muay Thai', sport_ringen: 'Wrestling', sport_mma: 'MMA',
     chartTitleFlex: 'Flexible Training — Planned vs. Done',
@@ -1699,7 +1725,7 @@ async function githubErrorMessage(res){
 // Every entry carries `mod` (last change time); deleted entries leave a tombstone in state.deleted.
 // Two devices' versions are merged entry by entry: the newer change wins, nothing else is lost.
 const SYNC_BASE_KEY = 'trainingsplan-sync-base';
-const META_KEYS = ['templates','profile','headerImage','headerImageCrop'];
+const META_KEYS = ['templates','profile','headerImage','headerImageCrop','customTags'];
 let unitSnap = null, metaSnap = {};
 function unitSig(u){ const c = Object.assign({}, u); delete c.mod; return JSON.stringify(c); }
 function forEachUnit(st, fn){ ALL_CATS.forEach(cat=>Object.entries((st.units||{})[cat]||{}).forEach(([w,arr])=>(arr||[]).forEach(u=>fn(cat, w, u)))); }
@@ -2279,7 +2305,7 @@ const MUSCLE_RX = {
   bizeps: /\bbi[zc]eps\b/i
 };
 // ---------------- Flex: sport types ----------------
-const SPORTS = ['fussball','padel','tennis','bouldern','squash','basketball','gym','boxen','thaiboxen','ringen','mma'];
+const SPORTS = ['fussball','padel','tennis','bouldern','squash','basketball','gym','boxen','thaiboxen','ringen','mma','yoga'];
 const SPORT_RX = {
   fussball: /fu(ss|ß)ball|\bsoccer\b|\bfootball\b/i,
   padel: /\bpadel\b/i,
@@ -2291,22 +2317,45 @@ const SPORT_RX = {
   thaiboxen: /thai[- ]?box(en|ing)?|muay[- ]?thai/i,
   boxen: /\bbox(en|ing|training)?\b/i,
   ringen: /\bringen\b|\bwrestling\b/i,
-  mma: /\bmma\b/i
+  mma: /\bmma\b/i,
+  yoga: /\byoga\b/i
 };
 // per category: which field holds the chips, the allowed values and how they are found in old note text
 const TAGS = {
-  kraft: {field:'muscles', list:MUSCLES, rx:MUSCLE_RX, order:MUSCLES, prefix:'muscle_', title:'muskelgruppen', allKey:'alleMuskeln'},
-  flex:  {field:'sports', list:SPORTS, rx:SPORT_RX, order:['fussball','padel','tennis','bouldern','squash','basketball','gym','thaiboxen','boxen','ringen','mma'], prefix:'sport_', title:'sportarten', allKey:'alleSportarten'}
+  kraft: {cat:'kraft', field:'muscles', base:MUSCLES, rx:MUSCLE_RX, baseOrder:MUSCLES, prefix:'muscle_', title:'muskelgruppen', allKey:'alleMuskeln'},
+  flex:  {cat:'flex', field:'sports', base:SPORTS, rx:SPORT_RX, baseOrder:['fussball','padel','tennis','bouldern','squash','basketball','gym','thaiboxen','boxen','ringen','mma','yoga'], prefix:'sport_', title:'sportarten', allKey:'alleSportarten'}
 };
-function tagLabel(cat, v){ return t(TAGS[cat].prefix+v); }
+// user-defined options (state.customTags[cat] = [{id,label}]); synced like templates
+function customTags(cat){
+  if(!state.customTags || typeof state.customTags!=='object') state.customTags = {};
+  if(!Array.isArray(state.customTags[cat])) state.customTags[cat] = [];
+  return state.customTags[cat];
+}
+Object.values(TAGS).forEach(cfg=>{
+  Object.defineProperty(cfg, 'list', {get(){ return cfg.base.concat(customTags(cfg.cat).map(x=>x.id)); }});
+  Object.defineProperty(cfg, 'order', {get(){ return cfg.baseOrder.concat(customTags(cfg.cat).map(x=>x.id)); }});
+});
+const rxEsc = str => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function tagRx(cat, m){
+  const cfg = TAGS[cat];
+  if(cfg.rx[m]) return cfg.rx[m];
+  const c = customTags(cat).find(x=>x.id===m);
+  return new RegExp('(^|[^a-zäöüß0-9])' + rxEsc(c ? c.label : m) + '(?![a-zäöüß0-9])', 'i');
+}
+function tagLabel(cat, v){
+  if(TAGS[cat].base.includes(v)) return t(TAGS[cat].prefix+v);
+  const c = customTags(cat).find(x=>x.id===v);
+  return c ? c.label : v;
+}
 function tagText(cat, u){ return ((u && u[TAGS[cat].field])||[]).map(v=>tagLabel(cat,v)).join(' · '); }
 // "Rücken · Bizeps · Bauch" → {tags:[...], rest:''}; words that match nothing stay as note
-function parseTags(cat, text, strict){
+function parseTags(cat, text, strict, only){
   const cfg = TAGS[cat], tags = [], rest = [];
+  const order = only || cfg.order;
   String(text||'').split(/[·,+\/&;|]|\s+und\s+|\s+and\s+|\s-\s/i).map(x=>x.trim()).filter(Boolean).forEach(tok=>{
     let left = tok;
     const found = [];
-    cfg.order.forEach(m=>{ if(cfg.rx[m].test(left)){ found.push(m); left = left.replace(cfg.rx[m], ' '); } });
+    order.forEach(m=>{ const rx = tagRx(cat,m); if(rx.test(left)){ found.push(m); left = left.replace(rx, ' '); } });
     const pure = found.length && !/[a-zäöüß0-9]/i.test(left.replace(/[\s-]+/g,''));
     // strict: only words that are nothing but a tag move over (e.g. "Schulter", not "kein Bauch heute")
     if(!strict || pure) found.forEach(m=>{ if(!tags.includes(m)) tags.push(m); });
@@ -2320,13 +2369,66 @@ function parseMuscles(text, strict){ const r = parseTags('kraft', text, strict);
 // every Flex entry without a sport list gets one, taken from its note text (same result on every device)
 function migrateFlexSports(){
   let changed = false;
+  const v2 = (state.sportSchema||1) < 2;   // "Yoga" added later: pick it up from notes once
   Object.values(state.units.flex||{}).forEach(arr=>(arr||[]).forEach(u=>{
-    if(Array.isArray(u.sports)) return;
-    const r = parseTags('flex', u.note);
-    u.sports = r.tags; u.note = r.rest;
-    changed = true;
+    if(!Array.isArray(u.sports)){
+      const r = parseTags('flex', u.note);
+      u.sports = r.tags; u.note = r.rest;
+      changed = true;
+    } else if(v2 && u.note){
+      changed = absorbTags('flex', u, ['yoga']) || changed;
+    }
   }));
+  if(v2){ state.sportSchema = 2; changed = true; }
   return changed;
+}
+// move note words that are nothing but one of `ids` into the unit's chips
+function absorbTags(cat, u, ids){
+  const cfg = TAGS[cat];
+  const r = parseTags(cat, u.note, true, ids);
+  if(!r.tags.length) return false;
+  const set = new Set((u[cfg.field]||[]).concat(r.tags));
+  u[cfg.field] = cfg.list.filter(m=>set.has(m)); u.note = r.rest;
+  return true;
+}
+function addCustomTag(cat, label){
+  label = String(label||'').trim().replace(/\s+/g,' ');
+  if(!label) return 'empty';
+  const lc = label.toLowerCase();
+  const exists = TAGS[cat].list.some(m=>tagLabel(cat,m).toLowerCase()===lc)
+    || TAGS[cat].base.some(m=>['de','en'].some(l=>(I18N[l][TAGS[cat].prefix+m]||'').toLowerCase()===lc));
+  if(exists) return 'exists';
+  const id = 'c' + uid();
+  customTags(cat).push({id, label});
+  let moved = 0;
+  Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{ if(u.note && absorbTags(cat, u, [id])) moved++; }));
+  saveState(); renderAll();
+  return {moved};
+}
+function removeCustomTag(cat, id){
+  const list = customTags(cat), i = list.findIndex(x=>x.id===id);
+  if(i<0) return;
+  const label = list[i].label, field = TAGS[cat].field;
+  let used = 0;
+  Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{ if((u[field]||[]).includes(id)) used++; }));
+  if(used && !confirm(t('optDelConfirm',{name:label, n:used}))) return;
+  Object.values(state.units[cat]||{}).forEach(arr=>(arr||[]).forEach(u=>{
+    if(!(u[field]||[]).includes(id)) return;
+    u[field] = u[field].filter(x=>x!==id);
+    u.note = u.note ? label + ' · ' + u.note : label;   // keep the information as note text
+  }));
+  list.splice(i,1);
+  Object.keys(tagChartSel).forEach(c=>{ if(tagChartSel[c]===id) tagChartSel[c]='all'; });
+  saveState(); renderAll();
+}
+function renderOptionLists(){
+  Object.keys(TAGS).forEach(cat=>{
+    const el = document.getElementById('optList-'+cat);
+    if(!el) return;
+    const base = TAGS[cat].base.map(m=>`<span class="tpl-item opt-item opt-base">${escHtml(tagLabel(cat,m))}</span>`).join('');
+    const own = customTags(cat).map(x=>`<span class="tpl-item opt-item">${escHtml(x.label)}<button class="tpl-del opt-del" data-cat="${cat}" data-id="${x.id}" aria-label="✕">✕</button></span>`).join('');
+    el.innerHTML = base + own;
+  });
 }
 // every Kraft entry without a muscle list gets one, taken from its note text (same result on every device)
 function migrateKraftMuscles(){
@@ -2341,7 +2443,7 @@ function migrateKraftMuscles(){
       const r = parseMuscles(u.note, true);
       if(r.muscles.length){
         const set = new Set(u.muscles.concat(r.muscles));
-        u.muscles = MUSCLES.filter(m=>set.has(m)); u.note = r.rest;
+        u.muscles = TAGS.kraft.list.filter(m=>set.has(m)); u.note = r.rest;
         changed = true;
       }
     }
@@ -2350,7 +2452,7 @@ function migrateKraftMuscles(){
   return changed;
 }
 function tagChipsHtml(cat, selected){
-  return `<div class="muscle-chips">` + TAGS[cat].list.map(m=>`<button type="button" class="muscle-chip ${selected.includes(m)?'active':''}" data-m="${m}" aria-pressed="${selected.includes(m)}">${tagLabel(cat,m)}</button>`).join('') + `</div>`;
+  return `<div class="muscle-chips">` + TAGS[cat].list.map(m=>`<button type="button" class="muscle-chip ${selected.includes(m)?'active':''}" data-m="${m}" aria-pressed="${selected.includes(m)}">${escHtml(tagLabel(cat,m))}</button>`).join('') + `</div>`;
 }
 function muscleChipsHtml(selected){ return tagChipsHtml('kraft', selected); }
 function toggleMuscle(cat, week, id, m){
@@ -2691,7 +2793,7 @@ function getYearsInPlan(){
   return Array.from(set).sort();
 }
 function aggregateYearData(year){
-  const months = Array.from({length:12},()=>({muscles:Object.fromEntries(MUSCLES.map(x=>[x,{p:0,d:0}])), sports:Object.fromEntries(SPORTS.map(x=>[x,{p:0,d:0}])), musclePlan:0, muscleDone:0, sportPlan:0, sportDone:0, planKm:0, actualKm:0, kraftPlan:0, kraftDone:0, flexPlan:0, flexDone:0, saunaDone:0, gewichtSum:0, gewichtCount:0, gewichtAvg:0}));
+  const months = Array.from({length:12},()=>({muscles:{}, sports:{}, musclePlan:0, muscleDone:0, sportPlan:0, sportDone:0, planKm:0, actualKm:0, kraftPlan:0, kraftDone:0, flexPlan:0, flexDone:0, saunaDone:0, gewichtSum:0, gewichtCount:0, gewichtAvg:0}));
   Object.values(state.units.lauf||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!u.date || u.date.slice(0,4)!==year) return;
     const m = parseInt(u.date.slice(5,7),10)-1;
@@ -2703,14 +2805,14 @@ function aggregateYearData(year){
     const m = parseInt(u.date.slice(5,7),10)-1;
     months[m].kraftPlan++;
     if(isUnitDone('kraft',u)) months[m].kraftDone++;
-    (u.muscles||[]).forEach(x=>{ const c = months[m].muscles[x]; if(!c) return; c.p++; if(isUnitDone('kraft',u)) c.d++; });
+    (u.muscles||[]).forEach(x=>{ const c = months[m].muscles[x] ||= {p:0,d:0}; c.p++; if(isUnitDone('kraft',u)) c.d++; });
   }));
   Object.values(state.units.flex||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!u.date || u.date.slice(0,4)!==year) return;
     const m = parseInt(u.date.slice(5,7),10)-1;
     months[m].flexPlan++;
     if(isUnitDone('flex',u)) months[m].flexDone++;
-    (u.sports||[]).forEach(x=>{ const c = months[m].sports[x]; if(!c) return; c.p++; if(isUnitDone('flex',u)) c.d++; });
+    (u.sports||[]).forEach(x=>{ const c = months[m].sports[x] ||= {p:0,d:0}; c.p++; if(isUnitDone('flex',u)) c.d++; });
   }));
   Object.values(state.units.sauna||{}).forEach(arr=>(arr||[]).forEach(u=>{
     if(!u.date || u.date.slice(0,4)!==year) return;
@@ -2809,8 +2911,8 @@ function chartLegend(series){
 }
 function chartDefs(){
   const fk = v => fmtKm(v), fc = v => String(v);
-  const mSuffix = tagChartSel.kraft==='all' ? '' : ' · ' + tagLabel('kraft', tagChartSel.kraft);
-  const sSuffix = tagChartSel.flex==='all' ? '' : ' · ' + tagLabel('flex', tagChartSel.flex);
+  const mSuffix = tagChartSel.kraft==='all' ? '' : ' · ' + escHtml(tagLabel('kraft', tagChartSel.kraft));
+  const sSuffix = tagChartSel.flex==='all' ? '' : ' · ' + escHtml(tagLabel('flex', tagChartSel.flex));
   return {
     lauf:{el:'yearChartLauf', type:'bar', fmt:fk, unit:' km',
       series:[{key:'planKm',color:'var(--lauf)',label:t('chartZiel')},{key:'actualKm',color:'var(--done)',label:t('chartGelaufen')}],
@@ -2831,7 +2933,7 @@ const tagChartSel = {kraft:'all', flex:'all'};
 function renderTagChartChips(cat){
   const box = document.getElementById(cat==='kraft' ? 'muscleChartChips' : 'sportChartChips');
   if(!box) return;
-  box.innerHTML = ['all', ...TAGS[cat].list].map(m=>`<button class="chip mchart-chip ${m===tagChartSel[cat]?'active':''}" data-cat="${cat}" data-m="${m}">${m==='all' ? t(TAGS[cat].allKey) : tagLabel(cat,m)}</button>`).join('');
+  box.innerHTML = ['all', ...TAGS[cat].list].map(m=>`<button class="chip mchart-chip ${m===tagChartSel[cat]?'active':''}" data-cat="${cat}" data-m="${m}">${m==='all' ? t(TAGS[cat].allKey) : escHtml(tagLabel(cat,m))}</button>`).join('');
 }
 let selectedYear = null;
 let yearMonths = null;
@@ -2957,7 +3059,7 @@ function renderAll(){
   document.getElementById('gewichtList').innerHTML = renderGewicht(currentIdx);
   renderHero(currentIdx);
   renderToday();
-  renderTemplateLists();
+  renderTemplateLists(); renderOptionLists();
   renderProfileBadge();
   if(document.getElementById('profileSheet').classList.contains('open')) renderProfileSheet();
   renderPanelSubs(currentIdx);
@@ -3634,6 +3736,19 @@ document.getElementById('app').addEventListener('click', e=>{
     applyTemplate(row.dataset.cat, row.dataset.week, row.dataset.id, tplChip.dataset.tpl);
     return;
   }
+  const optAdd = e.target.closest('.opt-add-btn');
+  if(optAdd){
+    const box = optAdd.closest('.opt-box'), inp = box.querySelector('.opt-new'), st = box.querySelector('.opt-status');
+    const r = addCustomTag(optAdd.dataset.cat, inp.value);
+    if(r==='empty'){ inp.focus(); return; }
+    if(r==='exists'){ st.textContent = t('optExists'); return; }
+    inp.value = '';
+    const nb = document.querySelector(`.opt-box[data-cat="${optAdd.dataset.cat}"] .opt-status`);
+    if(nb) nb.textContent = r.moved ? t('optMoved',{n:r.moved}) : '';
+    haptic(8); return;
+  }
+  const optDel = e.target.closest('.opt-del');
+  if(optDel){ removeCustomTag(optDel.dataset.cat, optDel.dataset.id); return; }
   const tplAdd = e.target.closest('.tpl-add-btn');
   if(tplAdd){ addTemplateFromBox(tplAdd.closest('.tpl-box')); return; }
   const tplDel = e.target.closest('.tpl-del');
